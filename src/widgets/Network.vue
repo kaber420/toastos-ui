@@ -8,7 +8,7 @@
 				<div class="widget-title is-flex-grow-1">
 					{{ $t('Network Status') }}
 				</div>
-				<div class="is-flex-shrink-0">
+				<div class="is-flex is-align-items-center is-flex-shrink-0">
 					<b-dropdown v-if="initNetwork.length > 0" v-model="networkId" :mobile-modal="false" animation="fade1"
 						aria-role="list" class="netowrk-dropdown" position="is-bottom-left">
 						<template #trigger="{ active }">
@@ -20,6 +20,9 @@
 							{{ item.name }}
 						</b-dropdown-item>
 					</b-dropdown>
+					<div class="widget-icon-button ml-2" @click="showNetworkManagement">
+						<b-icon icon="settings-outline" pack="casa" size="is-20"></b-icon>
+					</div>
 				</div>
 			</div>
 			<!-- Header End -->
@@ -50,6 +53,7 @@
 <script>
 // import VueApexCharts from 'vue-apexcharts'
 import { mixin } from '@/mixins/mixin';
+import NetworkManagerPanel from '@/components/Network/NetworkManagerPanel.vue';
 
 export default {
 	mixins: [mixin],
@@ -224,6 +228,18 @@ export default {
 		},
 		covertToKB(bytes) {
 			return (bytes / 1024).toFixed(0) > 0 ? (bytes / 1024).toFixed(0) : 0;
+		},
+		showNetworkManagement() {
+			this.$buefy.modal.open({
+				parent: this,
+				component: NetworkManagerPanel,
+				hasModalCard: true,
+				customClass: 'network-modal',
+				trapFocus: true,
+				canCancel: ['escape', 'outside'],
+				scroll: 'keep',
+				animation: 'zoom-in',
+			});
 		}
 	},
 	sockets: {

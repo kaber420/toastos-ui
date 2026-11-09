@@ -114,5 +114,25 @@ const sys = {
 	power(data) {
 		return api.put(`${PREFIX}/state/${data}`);
 	},
+
+	// Get Host Network Interface Configuration (DHCP / Static IP)
+	getNetworkConfig() {
+		return api.get(`${PREFIX}/network-config`);
+	},
+
+	// Update Host Network Interface Configuration
+	updateNetworkConfig(data) {
+		return api.put(`${PREFIX}/network-config`, data);
+	},
+
+	// Get Host Network Features (Port 53, IP Forwarding, BBR)
+	getNetworkFeatures() {
+		return api.get(`${PREFIX}/network-features`);
+	},
+
+	// Update Host Network Features
+	updateNetworkFeatures(data) {
+		return api.put(`${PREFIX}/network-features`, data);
+	},
 }
 export default sys;
