@@ -93,10 +93,26 @@ export default {
 	},
 
 	mounted() {
-		this.getDiskInfo(this.$store.state.hardwareInfo.sys_disk)
-		this.usbDisks = this.$store.state.hardwareInfo.sys_usb
+		if (this.$store.state.hardwareInfo.sys_disk) {
+			this.getDiskInfo(this.$store.state.hardwareInfo.sys_disk)
+		}
+		if (this.$store.state.hardwareInfo.sys_usb) {
+			this.usbDisks = this.$store.state.hardwareInfo.sys_usb
+		}
+		this.$EventBus.$on("utilization:update", this.onUtilizationUpdate)
+	},
+	beforeDestroy() {
+		this.$EventBus.$off("utilization:update", this.onUtilizationUpdate)
 	},
 	methods: {
+		onUtilizationUpdate(data) {
+			if (data && data.sys_disk) {
+				this.getDiskInfo(data.sys_disk)
+			}
+			if (data && data.sys_usb) {
+				this.usbDisks = data.sys_usb
+			}
+		},
 		getDiskInfo(diskInfo) {
 			this.totalSize = diskInfo.size
 			this.totalUsed = diskInfo.used
@@ -118,15 +134,6 @@ export default {
 			})
 		},
 	},
-	sockets: {
-		"casaos:system:utilization"(res) {
-			let data = res.Properties
-			// DISK
-			this.getDiskInfo(JSON.parse(data.sys_disk))
-			// USB
-			this.usbDisks = JSON.parse(data.sys_usb)
-		}
-	}
 }
 </script>
 

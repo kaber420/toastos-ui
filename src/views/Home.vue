@@ -32,6 +32,7 @@ export default {
     return {
       isLoading: true,
       hardwareInfoLoading: true,
+      utilizationStream: null,
       user_id: localStorage.getItem('user_id') ? localStorage.getItem('user_id') : 1,
       isFileActive: false,
       barData: {},
@@ -51,7 +52,7 @@ export default {
     },
   },
   created() {
-    this.getHardwareInfo()
+    this.connectUtilizationStream()
     this.getWallpaperConfig()
     this.getConfig()
 
@@ -76,7 +77,13 @@ export default {
       this.showStorageManagerPanelModal()
     })
   },
+  beforeDestroy() {
+    this.closeUtilizationStream()
+    window.removeEventListener('resize', this.onResize)
+    this.$EventBus.$off('casaUI:openStorageManager')
+  },
   beforeUnmount() {
+    this.closeUtilizationStream()
     window.removeEventListener('resize', this.onResize)
     this.$EventBus.$off('casaUI:openStorageManager')
   },
@@ -156,6 +163,36 @@ export default {
      * @param {*}
      * @return {*} void
      */
+
+    connectUtilizationStream() {
+      this.closeUtilizationStream()
+      const token = localStorage.getItem('access_token') || ''
+      const url = `/v1/sys/utilization/stream?token=${encodeURIComponent(token)}`
+      const es = new EventSource(url)
+      es.addEventListener('utilization', (event) => {
+        try {
+          const data = JSON.parse(event.data)
+          this.hardwareInfoLoading = false
+          this.$store.commit('SET_HARDWARE_INFO', data)
+          this.$EventBus.$emit('utilization:update', data)
+        } catch (err) {
+          console.error('Failed to parse utilization event', err)
+        }
+      })
+      es.onerror = () => {
+        if (this.hardwareInfoLoading) {
+          this.getHardwareInfo()
+        }
+      }
+      this.utilizationStream = es
+    },
+
+    closeUtilizationStream() {
+      if (this.utilizationStream) {
+        this.utilizationStream.close()
+        this.utilizationStream = null
+      }
+    },
 
     getHardwareInfo() {
       this.$api.sys.getUtilization().then((res) => {

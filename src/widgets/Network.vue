@@ -159,10 +159,14 @@ export default {
 	},
 	created() {
 		this.initNetwork = this.$store.state.hardwareInfo.net
+		this.$EventBus.$on('utilization:update', this.onUtilizationUpdate)
 
 		// select the network last time
 		localStorage.getItem('networkId') && (this.networkId = localStorage.getItem('networkId'))
 
+	},
+	beforeDestroy() {
+		this.$EventBus.$off('utilization:update', this.onUtilizationUpdate)
 	},
 
 	watch: {
@@ -174,6 +178,12 @@ export default {
 	},
 
 	methods: {
+		onUtilizationUpdate(data) {
+			if (data && data.net) {
+				this.initNetwork = data.net
+				this.buildDatas(this.initNetwork)
+			}
+		},
 		buildDatas(data) {
 			if (data.length == 0) {
 				return
@@ -242,17 +252,6 @@ export default {
 			});
 		}
 	},
-	sockets: {
-		// sys_net(data) {
-		// 	this.initNetwork = data.data
-		// 	this.buildDatas(this.initNetwork)
-		// },
-		"casaos:system:utilization"(res) {
-			let data = res.Properties
-			this.initNetwork = JSON.parse(data.sys_net)
-			this.buildDatas(this.initNetwork)
-		}
-	}
 }
 </script>
 

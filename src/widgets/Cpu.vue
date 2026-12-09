@@ -130,6 +130,7 @@ export default {
 		this.cpuCores = this.$store.state.hardwareInfo.cpu.num;
 		this.totalMemory = this.$store.state.hardwareInfo.mem.total;
 		this.updateCharts(this.$store.state.hardwareInfo.cpu, this.$store.state.hardwareInfo.mem);
+		this.$EventBus.$on("utilization:update", this.onUtilizationUpdate);
 		this.getDockerUsage();
 		this.timer = setInterval(() => {
 			if (this.showMore) {
@@ -145,6 +146,7 @@ export default {
 	},
 	beforeDestroy() {
 		clearInterval(this.timer);
+		this.$EventBus.$off("utilization:update", this.onUtilizationUpdate);
 	},
 	methods: {
 		/**
@@ -252,19 +254,17 @@ export default {
 			}
 		},
 
+		onUtilizationUpdate(data) {
+			if (data && data.cpu && data.mem) {
+				this.updateCharts(data.cpu, data.mem);
+			}
+		},
+
 		pushPower(power) {
 			if (this.powerList.length >= 2) {
 				this.powerList.shift();
 			}
 			this.powerList.push(power);
-		},
-	},
-	sockets: {
-		"casaos:system:utilization"(res) {
-			let data = res.Properties;
-			let cpu = JSON.parse(data.sys_cpu);
-			let mem = JSON.parse(data.sys_mem);
-			this.updateCharts(cpu, mem);
 		},
 	},
 };
