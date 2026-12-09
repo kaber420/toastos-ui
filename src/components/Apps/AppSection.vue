@@ -194,22 +194,25 @@ export default {
 		this.$EventBus.$on(events.RELOAD_APP_LIST, () => {
 			this.getList()
 		})
-
-		this.ListRefreshTimer = setInterval(() => {
-			this.getList()
-		}, 5000)
 	},
 	beforeDestroy () {
 		this.$EventBus.$off(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING)
+		this.$EventBus.$off(events.RELOAD_APP_LIST)
 		window.removeEventListener('resize', this.getSkCount)
-
-		clearInterval(this.ListRefreshTimer)
+		document.removeEventListener('visibilitychange', this.onVisibilityChange)
 	},
 	mounted () {
 		window.addEventListener('resize', this.getSkCount)
+		document.addEventListener('visibilitychange', this.onVisibilityChange)
 		this.getSkCount()
 	},
 	methods: {
+		onVisibilityChange () {
+			if (!document.hidden) {
+				this.getList()
+			}
+		},
+
 		isMobile () {
 			const userAgent = navigator.userAgent
 			const mobileRegex =

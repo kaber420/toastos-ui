@@ -30,6 +30,16 @@ const storage = {
 	// delete storage
 	delete(data) {
 		return api.delete(`${PREFIX}`, data);
+	},
+
+	// inspect host mount paths
+	inspectMounts(items) {
+		return api.post(`${PREFIX}/mounts/inspect`, { items });
+	},
+
+	// fix mount permissions with explicit user confirmation
+	fixMountPermissions(data) {
+		return api.post(`${PREFIX}/mounts/fix-permissions`, data);
 	}
 }
 export default storage;

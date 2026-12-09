@@ -40,6 +40,41 @@
 						<b-tab-item :label="$t('Drive')" class="scrollbars-light-auto tab-item">
 							<drive-item v-for="(item, index) in diskData" :key="'disk' + index" :item="item"></drive-item>
 						</b-tab-item>
+						<b-tab-item label="Volúmenes" class="scrollbars-light-auto tab-item">
+							<div v-if="mountsLoading" class="has-text-centered py-5 is-size-14px">
+								Cargando volúmenes...
+							</div>
+							<div v-else-if="containerMounts.length === 0" class="has-text-centered py-5 is-size-14px">
+								Sin montajes bind activos.
+							</div>
+							<div v-else>
+								<div v-for="(m, idx) in containerMounts" :key="'mount-' + idx" class="box mb-2 p-3">
+									<div class="is-flex is-align-items-center is-justify-content-space-between">
+										<div class="is-flex-grow-1 mr-2" style="min-width: 0;">
+											<div class="is-flex is-align-items-center mb-1">
+												<strong class="is-size-14px mr-2">{{ m.app_name }}</strong>
+												<b-tag :type="mountStatusType(m.status)" size="is-small">
+													{{ mountStatusLabel(m.status) }}
+												</b-tag>
+												<span v-if="m.fs_type" class="ml-2 is-size-7 has-text-grey">{{ m.fs_type }}</span>
+											</div>
+											<div class="is-size-7 has-text-grey" style="word-break: break-all;">
+												{{ m.source }} → {{ m.target }}
+											</div>
+											<div class="is-size-7 has-text-grey mt-1">
+												Dueño: {{ m.owner_uid >= 0 ? `${m.owner_uid}:${m.owner_gid}` : 'N/A' }}
+												<span v-if="m.target_uid >= 0"> · Contenedor: {{ m.target_uid }}:{{ m.target_gid }}</span>
+											</div>
+										</div>
+										<div v-if="m.can_fix && m.status === 'ERR_PERMISSION_MISMATCH'" class="is-flex-shrink-0">
+											<b-button type="is-warning" size="is-small" rounded @click="confirmFixMount(m)">
+												Corregir
+											</b-button>
+										</div>
+									</div>
+								</div>
+							</div>
+						</b-tab-item>
 					</b-tabs>
 
 				</div>
@@ -205,6 +240,8 @@ export default {
 			storageData: [],
 			mergeConbinationsStorageData: [],
 			hasMergeState: false,
+			containerMounts: [],
+			mountsLoading: false,
 		}
 	},
 
@@ -238,6 +275,9 @@ export default {
 						break;
 					case 1:
 						this.$messageBus('storagemanager_drive');
+						break;
+					case 2:
+						this.getContainerMounts();
 						break;
 				}
 			}
@@ -415,6 +455,83 @@ export default {
 		},
 		showDefault() {
 			this.creatIsShow = false
+		},
+		async getContainerMounts() {
+			this.mountsLoading = true
+			try {
+				const res = await this.$api.container.getMounts()
+				this.containerMounts = (res.data && res.data.data) ? res.data.data : []
+			} catch (e) {
+				this.containerMounts = []
+				this.$buefy.toast.open({
+					message: 'No se pudieron consultar los volúmenes',
+					type: 'is-danger'
+				})
+			} finally {
+				this.mountsLoading = false
+			}
+		},
+		mountStatusType(status) {
+			switch (status) {
+				case 'OK':
+					return 'is-success'
+				case 'ERR_PERMISSION_MISMATCH':
+					return 'is-danger'
+				case 'WARN_NON_POSIX_FS':
+				case 'WARN_SD_STORAGE':
+					return 'is-warning'
+				default:
+					return 'is-info'
+			}
+		},
+		mountStatusLabel(status) {
+			switch (status) {
+				case 'OK':
+					return 'OK'
+				case 'ERR_PERMISSION_MISMATCH':
+					return 'Permisos'
+				case 'WARN_NON_POSIX_FS':
+					return 'FS no POSIX'
+				case 'WARN_SD_STORAGE':
+					return 'En SD'
+				case 'INFO_READ_ONLY':
+					return 'Solo lectura'
+				case 'NOT_FOUND':
+					return 'No existe'
+				default:
+					return status
+			}
+		},
+		confirmFixMount(mount) {
+			this.$buefy.dialog.confirm({
+				title: 'Corregir permisos',
+				message: `Ruta: <code>${mount.source}</code><br>Cambiar dueño de <b>${mount.owner_uid}:${mount.owner_gid}</b> a <b>${mount.target_uid}:${mount.target_gid}</b>.`,
+				confirmText: 'Aplicar',
+				cancelText: 'Cancelar',
+				type: 'is-warning',
+				onConfirm: async () => {
+					try {
+						await this.$api.storage.fixMountPermissions({
+							path: mount.source,
+							target_uid: mount.target_uid,
+							target_gid: mount.target_gid,
+							recursive: true,
+							confirm: true,
+						})
+						this.$buefy.toast.open({
+							message: 'Permisos actualizados',
+							type: 'is-success'
+						})
+						await this.getContainerMounts()
+					} catch (err) {
+						const msg = (err.response && err.response.data && err.response.data.message) || 'Error al corregir permisos'
+						this.$buefy.toast.open({
+							message: msg,
+							type: 'is-danger'
+						})
+					}
+				}
+			})
 		},
 		showCreate() {
 			this.$messageBus('storagemanager_createstorage');

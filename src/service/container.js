@@ -65,6 +65,11 @@ const container = {
 		return api.get(`${PREFIX}/usage`);
 	},
 
+	// get container bind mounts with host permission inspection
+	getMounts() {
+		return api.get(`${PREFIX}/mounts`);
+	},
+
 	// open docker terminal
 	openTerminal(id) {
 		return api.get(`${PREFIX}/${id}/terminal`);

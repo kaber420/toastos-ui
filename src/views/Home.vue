@@ -52,7 +52,9 @@ export default {
     },
   },
   created() {
-    this.connectUtilizationStream()
+    if (!document.hidden) {
+      this.connectUtilizationStream()
+    }
     this.getWallpaperConfig()
     this.getConfig()
 
@@ -60,6 +62,7 @@ export default {
   },
   mounted() {
     window.addEventListener('resize', this.onResize)
+    document.addEventListener('visibilitychange', this.onVisibilityChange)
     this.onResize()
     if (localStorage.getItem('is_update') === 'true') {
       this.showUpdateCompleteModal()
@@ -80,11 +83,7 @@ export default {
   beforeDestroy() {
     this.closeUtilizationStream()
     window.removeEventListener('resize', this.onResize)
-    this.$EventBus.$off('casaUI:openStorageManager')
-  },
-  beforeUnmount() {
-    this.closeUtilizationStream()
-    window.removeEventListener('resize', this.onResize)
+    document.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.$EventBus.$off('casaUI:openStorageManager')
   },
   methods: {
@@ -191,6 +190,14 @@ export default {
       if (this.utilizationStream) {
         this.utilizationStream.close()
         this.utilizationStream = null
+      }
+    },
+
+    onVisibilityChange() {
+      if (document.hidden) {
+        this.closeUtilizationStream()
+      } else if (!this.utilizationStream) {
+        this.connectUtilizationStream()
       }
     },
 

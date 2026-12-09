@@ -131,12 +131,11 @@ export default {
 		this.totalMemory = this.$store.state.hardwareInfo.mem.total;
 		this.updateCharts(this.$store.state.hardwareInfo.cpu, this.$store.state.hardwareInfo.mem);
 		this.$EventBus.$on("utilization:update", this.onUtilizationUpdate);
-		this.getDockerUsage();
 		this.timer = setInterval(() => {
-			if (this.showMore) {
+			if (this.showMore && !document.hidden) {
 				this.getDockerUsage();
 			}
-		}, 1000);
+		}, 3000);
 	},
 	mounted() {
 		this.$smoothReflow({
@@ -248,6 +247,7 @@ export default {
 		showMoreInfo() {
 			this.showMore = !this.showMore;
 			if (this.showMore) {
+				this.getDockerUsage();
 				this.$messageBus("widget_systemstatus", "open");
 			} else {
 				this.$messageBus("widget_systemstatus", "close");
