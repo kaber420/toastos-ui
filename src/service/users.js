@@ -98,11 +98,66 @@ const users = {
 	},
 
 	// login [OK]
-	login(username, password) {
-		return api.post(`${PREFIX}/login`, {
+	login(username, password, otp = "") {
+		const payload = {
 			username: username,
 			password: password
+		};
+		if (otp && String(otp).trim() !== "") {
+			payload.otp = String(otp).trim();
+		}
+		return api.post(`${PREFIX}/login`, payload);
+	},
+
+	logout() {
+		return api.post(`${PREFIX}/logout`, {});
+	},
+
+	getSessions() {
+		return api.get(`${PREFIX}/sessions`);
+	},
+
+	revokeSession(id) {
+		return api.delete(`${PREFIX}/sessions/${id}`);
+	},
+
+	get2FAStatus() {
+		return api.get(`${PREFIX}/2fa/status`);
+	},
+
+	enroll2FA() {
+		return api.post(`${PREFIX}/2fa/enroll`, {});
+	},
+
+	confirm2FA(code) {
+		return api.post(`${PREFIX}/2fa/confirm`, { code: String(code || "").trim() });
+	},
+
+	disable2FA(password, otp = "") {
+		return api.post(`${PREFIX}/2fa/disable`, {
+			password: password,
+			otp: String(otp || "").trim(),
 		});
+	},
+
+	getOperators() {
+		return api.get(`${PREFIX}/operators`);
+	},
+
+	createOperator(payload) {
+		return api.post(`${PREFIX}/operators`, payload);
+	},
+
+	updateOperator(username, payload) {
+		return api.put(`${PREFIX}/operators/${username}`, payload);
+	},
+
+	deleteOperator(username) {
+		return api.delete(`${PREFIX}/operators/${username}`);
+	},
+
+	unlockOperator(username) {
+		return api.post(`${PREFIX}/operators/${username}/unlock`, {});
 	},
 
 	// refresh token [OK]

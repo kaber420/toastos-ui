@@ -13,7 +13,7 @@ const instance = axios.create({
 	headers: {
 		"Content-Type": "application/json",
 	},
-	withCredentials: false,
+	withCredentials: true,
 });
 
 const getLangFromBrowser = () => {
@@ -66,7 +66,13 @@ instance.interceptors.response.use(
 	async (error) => {
 		const originalConfig = error?.config;
 		const refresh_token = localStorage.getItem("refresh_token")
-		if (originalConfig.url !== "/users/register" && error?.response?.status === 401) {
+		const reqUrl = originalConfig?.url || "";
+		const skipRefresh = reqUrl.includes("/users/register") ||
+			reqUrl.includes("/users/login") ||
+			reqUrl.includes("/users/refresh") ||
+			reqUrl.includes("/users/2fa/disable") ||
+			reqUrl.includes("/users/current/password");
+		if (!skipRefresh && error?.response?.status === 401) {
 			// Access Token was expired
 			if (!isRefreshing) {
 				isRefreshing = true

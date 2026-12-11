@@ -3,31 +3,51 @@
 		<div v-if="!isLoading" class="login-panel step4 is-shadow">
 			<div class="is-flex is-justify-content-center pb-3 ">
 				<div class="has-text-centered">
-					<b-image :src-fallback="require('@/assets/img/account/default-avatar.svg')" src="/v1/users/image?path=/var/lib/casaos/1/avatar.png" class="is-128x128" rounded></b-image>
+					<b-image :src-fallback="require('@/assets/img/account/default-avatar.svg')" src="/v1/users/image" class="is-128x128" rounded></b-image>
 				</div>
-
 			</div>
 			<b-notification v-model="notificationShow" aria-close-label="Close notification" auto-close role="alert"
 							type="is-danger">
 				{{ message }}
 			</b-notification>
 			<ValidationObserver ref="observer" v-slot="{ handleSubmit }">
-				<ValidationProvider v-slot="{ errors, valid }" name="User" rules="required">
-					<b-field :label="$t('Username')" :message="errors"
-							 :type="{ 'is-danger': errors[0], 'is-success': valid }"
-							 class="mt-3">
-						<b-input v-model="username" :autofocus="!username" type="text" v-on:keyup.enter.native="handleSubmit(login)"></b-input>
-					</b-field>
-				</ValidationProvider>
-				<ValidationProvider v-slot="{ errors, valid }" name="Password" rules="required|min:5" vid="password">
-					<b-field :label="$t('Password')" :message="$t(errors)"
-							 :type="{ 'is-danger': errors[0], 'is-success': valid }" class="mt-2">
-						<b-input v-model="password" :autofocus="username" password-reveal
-								 type="password" v-on:keyup.enter.native="handleSubmit(login)"></b-input>
-					</b-field>
-				</ValidationProvider>
-				<b-button class="mt-5" expanded rounded type="is-primary" @click="handleSubmit(login)">{{ $t('Login') }}
-				</b-button>
+				<template v-if="!mfaStep">
+					<ValidationProvider v-slot="{ errors, valid }" name="User" rules="required">
+						<b-field :label="$t('Username')" :message="errors"
+								 :type="{ 'is-danger': errors[0], 'is-success': valid }"
+								 class="mt-3">
+							<b-input v-model="username" :autofocus="!username" type="text" v-on:keyup.enter.native="handleSubmit(login)"></b-input>
+						</b-field>
+					</ValidationProvider>
+					<ValidationProvider v-slot="{ errors, valid }" name="Password" rules="required" vid="password">
+						<b-field :label="$t('Password')" :message="$t(errors)"
+								 :type="{ 'is-danger': errors[0], 'is-success': valid }" class="mt-2">
+							<b-input v-model="password" :autofocus="!!username" password-reveal
+									 type="password" v-on:keyup.enter.native="handleSubmit(login)"></b-input>
+						</b-field>
+					</ValidationProvider>
+					<b-button class="mt-5" expanded rounded type="is-primary" :loading="submitting" @click="handleSubmit(login)">
+						{{ $t('Login') }}
+					</b-button>
+				</template>
+				<template v-else>
+					<ValidationProvider v-slot="{ errors, valid }" name="OTP" rules="required">
+						<b-field label="2FA Code" :message="errors"
+								 :type="{ 'is-danger': errors[0], 'is-success': valid }"
+								 class="mt-3">
+							<b-input ref="otpInput" v-model="otp" autofocus maxlength="8" placeholder="6-digit code"
+									 type="text" v-on:keyup.enter.native="handleSubmit(login)"></b-input>
+						</b-field>
+					</ValidationProvider>
+					<div class="is-flex mt-5" style="gap: 0.75rem;">
+						<b-button rounded type="is-light" @click="backToCredentials">
+							{{ $t('Back') }}
+						</b-button>
+						<b-button expanded rounded type="is-primary" :loading="submitting" @click="handleSubmit(login)">
+							Verify
+						</b-button>
+					</div>
+				</template>
 			</ValidationObserver>
 		</div>
 	</div>
@@ -44,6 +64,9 @@ export default {
 		return {
 			username: '',
 			password: '',
+			otp: '',
+			mfaStep: false,
+			submitting: false,
 			isLoading: false,
 			message: "",
 			notificationShow: false,
@@ -65,9 +88,17 @@ export default {
 	},
 
 	methods: {
+		backToCredentials() {
+			this.mfaStep = false;
+			this.otp = '';
+			this.notificationShow = false;
+			this.message = '';
+		},
 		async login() {
+			this.submitting = true;
+			this.notificationShow = false;
 			try {
-				const userRes = await this.$api.users.login(this.username, this.password)
+				const userRes = await this.$api.users.login(this.username, this.password, this.mfaStep ? this.otp : '');
 				localStorage.setItem("access_token", userRes.data.data.token.access_token);
 				localStorage.setItem("refresh_token", userRes.data.data.token.refresh_token);
 				localStorage.setItem("expires_at", userRes.data.data.token.expires_at);
@@ -83,8 +114,22 @@ export default {
 				}
 				this.$router.push("/");
 			} catch (err) {
-				this.message = this.$t(err.response.data.message)
-				this.notificationShow = true
+				const status = err?.response?.status;
+				const mfaRequired = err?.response?.data?.data?.mfa_required;
+				if (status === 428 || mfaRequired) {
+					this.mfaStep = true;
+					this.otp = '';
+					this.notificationShow = false;
+					this.$nextTick(() => {
+						this.$refs.otpInput?.focus();
+					});
+					return;
+				}
+				const errMsg = err?.response?.data?.message || 'Authentication failed';
+				this.message = this.$t(errMsg);
+				this.notificationShow = true;
+			} finally {
+				this.submitting = false;
 			}
 		}
 	}

@@ -73,6 +73,7 @@ router.beforeEach(async (to, from, next) => {
 						break;
 
 					case "/logout":
+						api.users.logout().catch(() => {});
 						localStorage.removeItem("access_token");
 						localStorage.removeItem("refresh_token");
 						localStorage.removeItem("wallpaper");
