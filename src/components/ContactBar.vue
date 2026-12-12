@@ -1,31 +1,5 @@
 <template>
 	<div class="contact-bar is-flex is-align-items-center has-text-white">
-
-		<popper :options="{
-			placement: 'top',
-			modifiers: { offset: { offset: '0,4px' } }
-		}" enter-active-class="fade-enter-active" leave-active-class="" transition='fade' trigger="hover">
-			<div class="popper  tooltip-content">
-				{{ $t('Submit a feedback or report an issue') }}
-			</div>
-			<a slot="reference" @click="showFeedback">
-				<b-icon icon="eedback" pack="casa"></b-icon>
-			</a>
-		</popper>
-
-		<popper :options="{
-			placement: 'top',
-			modifiers: { offset: { offset: '0,4px' } }
-		}" enter-active-class="fade-enter-active" leave-active-class="" transition='fade' trigger="hover">
-			<div class="popper  tooltip-content">
-				{{ $t('Join Discord') }}
-			</div>
-			<a slot="reference" rel="noopener" href="https://discord.gg/knqAbbBbeX" target="_blank"
-				@click="$messageBus('connect_discord')">
-				<b-icon icon="discord" pack="casa"></b-icon>
-			</a>
-		</popper>
-
 		<popper :options="{
 			placement: 'top',
 			modifiers: { offset: { offset: '0,4px' } }
@@ -33,24 +7,11 @@
 			<div class="popper  tooltip-content">
 				{{ $t('Visit our Github') }}
 			</div>
-			<a slot="reference" rel="noopener" href="https://github.com/IceWhaleTech/CasaOS" target="_blank"
+			<a slot="reference" rel="noopener" href="https://github.com/kaber420/toastnms" target="_blank"
 				@click="$messageBus('connect_github')">
 				<b-icon icon="github" pack="casa"></b-icon>
 			</a>
 		</popper>
-
-		<popper :options="{
-			placement: 'top',
-			modifiers: { offset: { offset: '0,4px' } }
-		}" enter-active-class="fade-enter-active" leave-active-class="" transition='fade' trigger="hover">
-			<div class="popper  tooltip-content">
-				{{ $t('Share CasaOS') }}
-			</div>
-			<a slot="reference" @click="showShareModal">
-				<b-icon icon="chat" pack="casa"></b-icon>
-			</a>
-		</popper>
-
 	</div>
 </template>
 

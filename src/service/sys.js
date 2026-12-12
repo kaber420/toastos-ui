@@ -125,6 +125,23 @@ const sys = {
 		return api.put(`${PREFIX}/network-config`, data);
 	},
 
+	// Host Routing Table (NetworkManager)
+	getRoutes() {
+		return api.get(`${PREFIX}/routes`);
+	},
+
+	addRoute(data) {
+		return api.post(`${PREFIX}/routes`, data);
+	},
+
+	updateRoute(data) {
+		return api.put(`${PREFIX}/routes`, data);
+	},
+
+	deleteRoute(data) {
+		return api.delete(`${PREFIX}/routes`, { data });
+	},
+
 	// Get Host Network Features (Port 53, IP Forwarding, BBR)
 	getNetworkFeatures() {
 		return api.get(`${PREFIX}/network-features`);
@@ -133,6 +150,23 @@ const sys = {
 	// Update Host Network Features
 	updateNetworkFeatures(data) {
 		return api.put(`${PREFIX}/network-features`, data);
+	},
+
+	// ZeroTier Management
+	getZeroTierStatus() {
+		return api.get(`${PREFIX}/zerotier`);
+	},
+
+	setZeroTierService(data) {
+		return api.put(`${PREFIX}/zerotier/service`, data);
+	},
+
+	joinZeroTierNetwork(data) {
+		return api.post(`${PREFIX}/zerotier/network`, data);
+	},
+
+	leaveZeroTierNetwork(networkId) {
+		return api.delete(`${PREFIX}/zerotier/network/${networkId}`);
 	},
 }
 export default sys;

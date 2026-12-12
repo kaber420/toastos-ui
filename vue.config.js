@@ -2,7 +2,6 @@ const webpack = require("webpack");
 const path = require("path");
 const NodePolyfillPlugin = require("node-polyfill-webpack-plugin");
 const dotenv = require("dotenv");
-const isProd = process.env.NODE_ENV === "prod";
 const TerserPlugin = require("terser-webpack-plugin");
 
 module.exports = {
@@ -22,6 +21,7 @@ module.exports = {
 	},
 
 	chainWebpack: (config) => {
+		const isProd = process.env.NODE_ENV === "production" || process.env.NODE_ENV === "prod";
 		config.module
 			.rule("mjs")
 			.test(/\.mjs$/)
@@ -44,9 +44,15 @@ module.exports = {
 			})
 		);
 
+		const publicEnv = Object.fromEntries(
+			Object.entries(process.env).filter(
+				([key]) => key === "NODE_ENV" || key === "BASE_URL" || key.startsWith("VUE_APP_")
+			)
+		);
+
 		config.plugin("define").use(require("webpack/lib/DefinePlugin"), [
 			{
-				"process.env": JSON.stringify(process.env),
+				"process.env": JSON.stringify(publicEnv),
 				BUILT_TIME: JSON.stringify(Date()),
 			},
 		]);

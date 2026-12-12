@@ -1,24 +1,20 @@
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-	<g clip-path="url(#clip0_611_1120)">
-		<rect width="24" height="24" rx="5" fill="url(#paint0_linear_611_1120)"/>
-		<path opacity="0.95"
-			  d="M7 18.1538C9.76142 18.1538 12 15.9152 12 13.1538C12 10.3924 9.76142 8.15378 7 8.15378C4.23858 8.15378 2 10.3924 2 13.1538C2 15.9152 4.23858 18.1538 7 18.1538Z"
-			  fill="#4CE7FF"/>
-		<path opacity="0.95"
-			  d="M11.9998 18.1753C15.7761 18.1753 18.8374 15.114 18.8374 11.3377C18.8374 7.56133 15.7761 4.5 11.9998 4.5C8.22344 4.5 5.16211 7.56133 5.16211 11.3377C5.16211 15.114 8.22344 18.1753 11.9998 18.1753Z"
-			  fill="#0067C2"/>
-		<path opacity="0.95"
-			  d="M17 18.1538C19.7614 18.1538 22 15.9152 22 13.1538C22 10.3924 19.7614 8.15378 17 8.15378C14.2386 8.15378 12 10.3924 12 13.1538C12 15.9152 14.2386 18.1538 17 18.1538Z"
-			  fill="#4CE7FF"/>
-	</g>
-	<defs>
-		<linearGradient id="paint0_linear_611_1120" x1="12" y1="1.74621e-09" x2="12" y2="24"
-						gradientUnits="userSpaceOnUse">
-			<stop stop-color="#F7FAFC"/>
-			<stop offset="1" stop-color="#EDEFF2"/>
-		</linearGradient>
-		<clipPath id="clip0_611_1120">
-			<rect width="24" height="24" fill="white"/>
-		</clipPath>
-	</defs>
+  <rect width="24" height="24" rx="5" fill="#FFFFFF"/>
+  <g transform="translate(3, 3) scale(0.15)">
+    <path fill-rule="evenodd" fill="#B46B38" d="
+      M 34 106 
+      C 26 106 22 100 21 88 
+      C 20 72 23 52 20 42 
+      C 16 28 26 14 44 14 
+      C 52 14 56 18 60 21 
+      C 64 18 68 14 76 14 
+      C 94 14 104 28 100 42 
+      C 97 52 100 72 99 88 
+      C 98 100 94 106 86 106 
+      Z 
+      M 33 42 L 38.5 42 L 44 65 L 44 42 L 49 42 L 49 82 L 43.5 82 L 38 59 L 38 82 L 33 82 Z
+      M 52 42 L 57 42 L 61 62 L 65 42 L 70 42 L 70 82 L 65.5 82 L 65.5 56 L 62.5 72 L 59.5 72 L 56.5 56 L 56.5 82 L 52 82 Z
+      M 73 42 L 89 42 L 89 47.5 L 79.5 47.5 L 89 76.5 L 89 82 L 73 82 L 73 76.5 L 82.5 76.5 L 73 47.5 Z
+    "/>
+  </g>
 </svg>
