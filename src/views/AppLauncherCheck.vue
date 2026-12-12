@@ -56,6 +56,13 @@ export default {
 		this.check()
 	},
 
+	beforeDestroy() {
+		if (this.timer) {
+			clearInterval(this.timer)
+			this.timer = null
+		}
+	},
+
 	methods: {
 		// Get container running state
 		async getContainerState() {

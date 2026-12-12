@@ -32,8 +32,16 @@ export default {
 		}
 		this.updateClock();
 		this.timer = setInterval(() => {
-			this.updateClock();
+			if (!document.hidden) {
+				this.updateClock();
+			}
 		}, 1000);
+	},
+	beforeDestroy() {
+		if (this.timer) {
+			clearInterval(this.timer);
+			this.timer = null;
+		}
 	},
 	watch: {
 		"$i18n.locale": {
