@@ -2,6 +2,7 @@
 import AccountPanel from './account/AccountPanel.vue'
 import TerminalPanel from './logsAndTerminal/TerminalPanel.vue'
 import PortPanel from './settings/PortPanel.vue'
+import AppStoreSourcesPanel from './settings/AppStoreSourcesPanel.vue'
 import UpdateModal from './settings/UpdateModal.vue'
 import { mixin } from '@/mixins/mixin'
 import messages from '@/assets/lang'
@@ -244,6 +245,19 @@ export default {
     showChangeWallpaperModal() {
       this.$EventBus.$emit(events.SHOW_CHANGE_WALLPAPER_MODAL)
       this.$refs.settingsDrop.toggle()
+    },
+    showAppStoreSourcesPanel() {
+      this.$refs.settingsDrop.toggle()
+      this.$buefy.modal.open({
+        parent: this,
+        component: AppStoreSourcesPanel,
+        hasModalCard: true,
+        customClass: 'account-modal',
+        trapFocus: true,
+        canCancel: ['escape'],
+        scroll: 'keep',
+        animation: 'zoom-in',
+      })
     },
 
     /*************************************************
@@ -631,6 +645,22 @@ export default {
             </div>
           </div>
           <!-- Background End -->
+
+          <!-- App Stores Start -->
+          <div
+            class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
+          >
+            <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
+              <b-icon class="mr-1 ml-2" icon="apps-outline" pack="casa" size="is-20" />
+              {{ $t("App Stores") }}
+            </div>
+            <div class="ml-2">
+              <b-button rounded size="is-small" type="is-dark" @click="showAppStoreSourcesPanel">
+                {{ $t("Manage") }}
+              </b-button>
+            </div>
+          </div>
+          <!-- App Stores End -->
 
           <!--  Show other Docker container app(s) Switch Start  -->
           <div

@@ -142,6 +142,23 @@ const sys = {
 		return api.delete(`${PREFIX}/routes`, { data });
 	},
 
+	// VLAN 802.1Q Management (NetworkManager)
+	getVlans() {
+		return api.get(`${PREFIX}/network/vlans`);
+	},
+
+	createVlan(data) {
+		return api.post(`${PREFIX}/network/vlans`, data);
+	},
+
+	updateVlan(name, data) {
+		return api.put(`${PREFIX}/network/vlans/${encodeURIComponent(name)}`, data);
+	},
+
+	deleteVlan(name) {
+		return api.delete(`${PREFIX}/network/vlans/${encodeURIComponent(name)}`);
+	},
+
 	// Get Host Network Features (Port 53, IP Forwarding, BBR)
 	getNetworkFeatures() {
 		return api.get(`${PREFIX}/network-features`);
@@ -155,6 +172,10 @@ const sys = {
 	// ZeroTier Management
 	getZeroTierStatus() {
 		return api.get(`${PREFIX}/zerotier`);
+	},
+
+	installZeroTier() {
+		return api.post(`${PREFIX}/zerotier/install`, {}, { timeout: 180000 });
 	},
 
 	setZeroTierService(data) {

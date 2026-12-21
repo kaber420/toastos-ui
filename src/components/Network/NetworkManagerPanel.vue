@@ -123,7 +123,11 @@
 				<b-tab-item :label="$t('ZeroTier')">
 					<div class="pt-2">
 						<div v-if="!zt.installed" class="has-text-centered py-5 has-text-grey">
-							{{ $t('ZeroTier service is not installed on this host.') }}
+							<p class="mb-3">{{ $t('ZeroTier service is not installed on this host.') }}</p>
+							<b-button type="is-primary" rounded size="is-small" :loading="isInstallingZt"
+								:disabled="isInstallingZt" @click="installZeroTier">
+								{{ $t('Install ZeroTier') }}
+							</b-button>
 						</div>
 
 						<template v-else>
@@ -251,8 +255,8 @@
 								<div class="column is-6">
 									<b-field :label="$t('Interface')">
 										<b-select v-model="routeForm.interface" expanded size="is-small">
-											<option v-for="iface in interfaces" :key="iface.interface" :value="iface.interface">
-												{{ iface.interface }}
+											<option v-for="ifaceName in routeInterfaceOptions" :key="ifaceName" :value="ifaceName">
+												{{ ifaceName }}
 											</option>
 										</b-select>
 									</b-field>
@@ -319,6 +323,137 @@
 						</div>
 					</div>
 				</b-tab-item>
+
+				<!-- Tab 5: VLANs -->
+				<b-tab-item :label="$t('VLANs')">
+					<div class="pt-2">
+						<div class="is-flex is-align-items-center is-justify-content-space-between mb-3">
+							<b-button icon-left="restart-outline" icon-pack="casa" rounded size="is-small"
+								:loading="isLoadingVlans" @click="loadVlans">
+								{{ $t('Refresh') }}
+							</b-button>
+							<b-button v-if="!showVlanForm && interfaces.length > 0" rounded size="is-small" type="is-primary"
+								@click="openAddVlan">
+								{{ $t('Add VLAN') }}
+							</b-button>
+						</div>
+
+						<!-- Add / Edit VLAN Form -->
+						<div v-if="showVlanForm" class="feature-item p-4 mb-4">
+							<h4 class="title is-6 mb-3">
+								{{ editingVlan ? $t('Edit VLAN') : $t('Add VLAN') }}
+							</h4>
+							<div class="columns is-multiline is-mobile">
+								<div class="column is-6">
+									<b-field :label="$t('Parent Interface')" :message="vlanErrors.parent"
+										:type="{ 'is-danger': !!vlanErrors.parent }">
+										<b-select v-model="vlanForm.parent" :disabled="!!editingVlan" expanded size="is-small"
+											@input="vlanErrors.parent = ''">
+											<option v-for="iface in interfaces" :key="iface.interface" :value="iface.interface">
+												{{ iface.interface }}
+											</option>
+										</b-select>
+									</b-field>
+								</div>
+								<div class="column is-6">
+									<b-field :label="$t('VLAN ID (1-4094)')" :message="vlanErrors.vlan_id"
+										:type="{ 'is-danger': !!vlanErrors.vlan_id }">
+										<b-input v-model.number="vlanForm.vlan_id" :disabled="!!editingVlan" max="4094" min="1"
+											placeholder="100" size="is-small" type="number" @input="vlanErrors.vlan_id = ''" />
+									</b-field>
+								</div>
+								<div class="column is-6">
+									<b-field :label="$t('IPv4 Mode')">
+										<b-select v-model="vlanForm.mode" expanded size="is-small">
+											<option value="dhcp">{{ $t('DHCP') }}</option>
+											<option value="static">{{ $t('Static') }}</option>
+											<option value="disabled">{{ $t('No IP (L2)') }}</option>
+										</b-select>
+									</b-field>
+								</div>
+								<div class="column is-6 is-flex is-align-items-flex-end">
+									<b-field>
+										<b-switch v-model="vlanForm.autoconnect" size="is-small">
+											{{ $t('Autoconnect') }}
+										</b-switch>
+									</b-field>
+								</div>
+
+								<template v-if="vlanForm.mode === 'static'">
+									<div class="column is-6">
+										<b-field :label="$t('IPv4 Address')" :message="vlanErrors.ip_address"
+											:type="{ 'is-danger': !!vlanErrors.ip_address }">
+											<b-input v-model="vlanForm.ip_address" placeholder="192.168.100.2" size="is-small"
+												@input="vlanErrors.ip_address = ''" />
+										</b-field>
+									</div>
+									<div class="column is-6">
+										<b-field :label="$t('Prefix / Subnet Mask')" :message="vlanErrors.subnet_mask"
+											:type="{ 'is-danger': !!vlanErrors.subnet_mask }">
+											<b-input v-model="vlanForm.subnet_mask" placeholder="24" size="is-small"
+												@input="vlanErrors.subnet_mask = ''" />
+										</b-field>
+									</div>
+									<div class="column is-6">
+										<b-field :label="$t('Gateway')" :message="vlanErrors.gateway"
+											:type="{ 'is-danger': !!vlanErrors.gateway }">
+											<b-input v-model="vlanForm.gateway" placeholder="192.168.100.1" size="is-small"
+												@input="vlanErrors.gateway = ''" />
+										</b-field>
+									</div>
+									<div class="column is-6">
+										<b-field :label="$t('DNS')">
+											<b-input v-model="vlanForm.dns" placeholder="1.1.1.1, 8.8.8.8" size="is-small" />
+										</b-field>
+									</div>
+								</template>
+							</div>
+							<div class="is-flex is-justify-content-flex-end" style="gap: 8px;">
+								<b-button rounded size="is-small" @click="cancelVlanForm">
+									{{ $t('Cancel') }}
+								</b-button>
+								<b-button :loading="isSavingVlan" rounded size="is-small" type="is-primary" @click="saveVlan">
+									{{ $t('Save') }}
+								</b-button>
+							</div>
+						</div>
+
+						<!-- VLANs List -->
+						<div v-if="vlans.length === 0" class="has-text-centered py-4 has-text-grey is-size-7">
+							{{ $t('No VLANs configured') }}
+						</div>
+
+						<div v-for="v in vlans" :key="v.name" class="feature-item p-3 mb-2">
+							<div class="is-flex is-align-items-center is-justify-content-space-between">
+								<div>
+									<div class="is-flex is-align-items-center is-flex-wrap-wrap" style="gap: 6px;">
+										<code class="zt-mono">{{ v.name }}</code>
+										<b-tag size="is-small" type="is-info is-light">{{ v.parent }} · ID {{ v.vlan_id }}</b-tag>
+										<b-tag size="is-small" :type="v.state === 'up' ? 'is-success is-light' : 'is-light'">
+											{{ v.state || 'down' }}
+										</b-tag>
+									</div>
+									<div class="is-size-7 has-text-grey mt-1">
+										<span v-if="v.mode === 'disabled'">{{ $t('No IP (L2)') }}</span>
+										<span v-else-if="v.ip_address">
+											{{ v.mode === 'static' ? $t('Static') : $t('DHCP') }}:
+											<code class="zt-mono">{{ v.ip_address }}/{{ v.cidr || 24 }}</code>
+											<span v-if="v.gateway" class="ml-2">{{ $t('Gateway') }}: <code class="zt-mono">{{ v.gateway }}</code></span>
+										</span>
+										<span v-else>{{ v.mode === 'static' ? $t('Static') : $t('DHCP') }}</span>
+									</div>
+								</div>
+								<div class="is-flex is-align-items-center" style="gap: 6px;">
+									<b-button rounded size="is-small" type="is-light" @click="openEditVlan(v)">
+										{{ $t('Edit') }}
+									</b-button>
+									<b-button icon-left="trash-outline" icon-pack="casa" rounded size="is-small" type="is-danger is-light"
+										@click="confirmDeleteVlan(v)" />
+								</div>
+							</div>
+						</div>
+					</div>
+				</b-tab-item>
 			</b-tabs>
 		</section>
 
@@ -346,6 +481,7 @@ export default {
 			isTogglingPort53: false,
 			isTogglingForward: false,
 			isRefreshingZt: false,
+			isInstallingZt: false,
 			isTogglingZtService: false,
 			isJoiningZt: false,
 			ztPollTimer: null,
@@ -394,8 +530,46 @@ export default {
 			routeErrors: {
 				destination: '',
 				gateway: ''
+			},
+			vlans: [],
+			isLoadingVlans: false,
+			isSavingVlan: false,
+			showVlanForm: false,
+			editingVlan: null,
+			vlanForm: {
+				parent: '',
+				vlan_id: '',
+				mode: 'static',
+				ip_address: '',
+				subnet_mask: '24',
+				gateway: '',
+				dns: '',
+				autoconnect: true
+			},
+			vlanErrors: {
+				parent: '',
+				vlan_id: '',
+				ip_address: '',
+				subnet_mask: '',
+				gateway: ''
 			}
 		};
+	},
+	computed: {
+		routeInterfaceOptions() {
+			const names = [];
+			for (const iface of this.interfaces) {
+				if (iface?.interface && !names.includes(iface.interface)) {
+					names.push(iface.interface);
+				}
+			}
+			for (const vlan of this.vlans) {
+				if (vlan?.name && !names.includes(vlan.name)) {
+					names.push(vlan.name);
+				}
+			}
+			return names;
+		}
 	},
 	mounted() {
 		this.fetchData();
@@ -419,7 +593,8 @@ export default {
 					this.loadNetworkConfig(),
 					this.loadNetworkFeatures(),
 					this.loadZeroTierStatus(),
-					this.loadRoutes()
+					this.loadRoutes(),
+					this.loadVlans()
 				]);
 			} catch (err) {
 				console.error('Failed to load network data:', err);
@@ -664,6 +839,36 @@ export default {
 				await this.loadZeroTierStatus();
 			} finally {
 				this.isRefreshingZt = false;
+			}
+		},
+
+		async installZeroTier() {
+			this.isInstallingZt = true;
+			try {
+				const res = await this.$api.sys.installZeroTier();
+				if (res.data.success === 200 && res.data.data) {
+					this.zt = {
+						...res.data.data,
+						networks: Array.isArray(res.data.data.networks) ? res.data.data.networks : []
+					};
+					this.$buefy.toast.open({
+						message: this.$t('ZeroTier installed'),
+						type: 'is-success'
+					});
+				} else {
+					this.$buefy.toast.open({
+						message: res.data.message || this.$t('Failed to install ZeroTier'),
+						type: 'is-danger'
+					});
+				}
+				await this.loadZeroTierStatus();
+			} catch (err) {
+				this.$buefy.toast.open({
+					message: err.response?.data?.message || this.$t('Failed to install ZeroTier'),
+					type: 'is-danger'
+				});
+			} finally {
+				this.isInstallingZt = false;
 			}
 		},
 
@@ -943,6 +1148,183 @@ export default {
 			} catch (err) {
 				this.$buefy.toast.open({
 					message: err.response?.data?.message || this.$t('Failed to delete route'),
+					type: 'is-danger'
+				});
+			}
+		},
+
+		async loadVlans() {
+			this.isLoadingVlans = true;
+			try {
+				const res = await this.$api.sys.getVlans();
+				if (res.data.success === 200 && Array.isArray(res.data.data)) {
+					this.vlans = res.data.data;
+				}
+			} catch (err) {
+				console.error('Failed to load VLANs:', err);
+			} finally {
+				this.isLoadingVlans = false;
+			}
+		},
+
+		openAddVlan() {
+			this.editingVlan = null;
+			this.vlanErrors = { parent: '', vlan_id: '', ip_address: '', subnet_mask: '', gateway: '' };
+			this.vlanForm = {
+				parent: this.interfaces[0]?.interface || '',
+				vlan_id: '',
+				mode: 'static',
+				ip_address: '',
+				subnet_mask: '24',
+				gateway: '',
+				dns: '',
+				autoconnect: true
+			};
+			this.showVlanForm = true;
+		},
+
+		openEditVlan(vlan) {
+			this.editingVlan = vlan.name;
+			this.vlanErrors = { parent: '', vlan_id: '', ip_address: '', subnet_mask: '', gateway: '' };
+			this.vlanForm = {
+				parent: vlan.parent,
+				vlan_id: vlan.vlan_id,
+				mode: vlan.mode || 'dhcp',
+				ip_address: vlan.ip_address || '',
+				subnet_mask: vlan.cidr ? String(vlan.cidr) : (vlan.subnet_mask || '24'),
+				gateway: vlan.gateway || '',
+				dns: vlan.dns || '',
+				autoconnect: vlan.autoconnect !== false
+			};
+			this.showVlanForm = true;
+		},
+
+		cancelVlanForm() {
+			this.showVlanForm = false;
+			this.editingVlan = null;
+			this.vlanErrors = { parent: '', vlan_id: '', ip_address: '', subnet_mask: '', gateway: '' };
+		},
+
+		validateVlanForm() {
+			this.vlanErrors = { parent: '', vlan_id: '', ip_address: '', subnet_mask: '', gateway: '' };
+			let valid = true;
+
+			if (!this.editingVlan) {
+				if (!this.vlanForm.parent) {
+					this.vlanErrors.parent = this.$t('Parent interface is required');
+					valid = false;
+				}
+				const vid = Number(this.vlanForm.vlan_id);
+				if (!Number.isInteger(vid) || vid < 1 || vid > 4094) {
+					this.vlanErrors.vlan_id = this.$t('VLAN ID must be between 1 and 4094');
+					valid = false;
+				}
+			}
+
+			if (this.vlanForm.mode === 'static') {
+				const ip = (this.vlanForm.ip_address || '').trim();
+				if (!ip || !IP_REGEX.test(ip)) {
+					this.vlanErrors.ip_address = this.$t('Invalid IPv4 address');
+					valid = false;
+				}
+				const mask = (this.vlanForm.subnet_mask || '').trim();
+				const prefixNum = Number(mask.replace(/^\//, ''));
+				const isValidCidr = Number.isInteger(prefixNum) && prefixNum >= 1 && prefixNum <= 32;
+				const isValidMask = IP_REGEX.test(mask);
+				if (!mask || (!isValidCidr && !isValidMask)) {
+					this.vlanErrors.subnet_mask = this.$t('Invalid prefix (1-32) or subnet mask');
+					valid = false;
+				}
+				const gw = (this.vlanForm.gateway || '').trim();
+				if (gw && !IP_REGEX.test(gw)) {
+					this.vlanErrors.gateway = this.$t('Invalid IPv4 address');
+					valid = false;
+				}
+			}
+
+			return valid;
+		},
+
+		async saveVlan() {
+			if (!this.validateVlanForm()) return;
+			this.isSavingVlan = true;
+			const common = {
+				mode: this.vlanForm.mode,
+				ip_address: this.vlanForm.mode === 'static' ? (this.vlanForm.ip_address || '').trim() : '',
+				subnet_mask: this.vlanForm.mode === 'static' ? (this.vlanForm.subnet_mask || '').trim() : '',
+				gateway: this.vlanForm.mode === 'static' ? (this.vlanForm.gateway || '').trim() : '',
+				dns: this.vlanForm.mode === 'static' ? (this.vlanForm.dns || '').trim() : '',
+				autoconnect: Boolean(this.vlanForm.autoconnect)
+			};
+
+			try {
+				const res = this.editingVlan
+					? await this.$api.sys.updateVlan(this.editingVlan, common)
+					: await this.$api.sys.createVlan({
+						parent: this.vlanForm.parent,
+						vlan_id: Number(this.vlanForm.vlan_id),
+						...common
+					});
+				if (res.data.success === 200) {
+					if (Array.isArray(res.data.data)) {
+						this.vlans = res.data.data;
+					} else {
+						await this.loadVlans();
+					}
+					this.cancelVlanForm();
+					this.$buefy.toast.open({
+						message: this.$t('VLAN saved'),
+						type: 'is-success'
+					});
+				} else {
+					this.$buefy.toast.open({
+						message: res.data.message || this.$t('Failed to save VLAN'),
+						type: 'is-danger'
+					});
+				}
+			} catch (err) {
+				this.$buefy.toast.open({
+					message: err.response?.data?.message || this.$t('Failed to save VLAN'),
+					type: 'is-danger'
+				});
+			} finally {
+				this.isSavingVlan = false;
+			}
+		},
+
+		confirmDeleteVlan(vlan) {
+			this.$buefy.dialog.confirm({
+				title: this.$t('Delete VLAN'),
+				message: this.$t('Delete VLAN {name}? If your current session uses this VLAN, connectivity may be lost.', { name: vlan.name }),
+				type: 'is-danger',
+				confirmText: this.$t('Delete'),
+				cancelText: this.$t('Cancel'),
+				onConfirm: () => this.deleteVlan(vlan.name)
+			});
+		},
+
+		async deleteVlan(name) {
+			try {
+				const res = await this.$api.sys.deleteVlan(name);
+				if (res.data.success === 200) {
+					if (Array.isArray(res.data.data)) {
+						this.vlans = res.data.data;
+					} else {
+						await this.loadVlans();
+					}
+					this.$buefy.toast.open({
+						message: this.$t('VLAN deleted'),
+						type: 'is-success'
+					});
+				} else {
+					this.$buefy.toast.open({
+						message: res.data.message || this.$t('Failed to delete VLAN'),
+						type: 'is-danger'
+					});
+				}
+			} catch (err) {
+				this.$buefy.toast.open({
+					message: err.response?.data?.message || this.$t('Failed to delete VLAN'),
 					type: 'is-danger'
 				});
 			}

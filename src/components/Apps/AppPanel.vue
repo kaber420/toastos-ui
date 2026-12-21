@@ -161,6 +161,7 @@ export default {
       // currentAuthor: {},
       currentAuthor: { count: 0, font: 'author', id: 0, name: 'All' },
       currentSort: {},
+      hiddenStoreUrls: [],
       cateMenu: [],
       authorMenu: [
         { count: 0, font: 'author', id: 0, name: 'All' },
@@ -270,6 +271,9 @@ export default {
       if (Object.keys(this.pageList).length === 0)
         return []
       return this.pageList.filter((app) => {
+        if (app.sourceUrl && this.hiddenStoreUrls.includes(app.sourceUrl)) {
+          return false
+        }
         const keywords = (app.title + app.tagline)?.toLocaleLowerCase() ?? ''
         for (const term of this.searchKey.split(' ')) {
           if (keywords.includes(term.toLocaleLowerCase())) {
@@ -527,6 +531,7 @@ export default {
         }
 
         const list = res.list
+        const sources = res.sources || {}
         const listRes = Object.keys(list).map((id) => {
           const main_app_info = list[id]
           return {
@@ -538,6 +543,7 @@ export default {
             title: ice_i18n(main_app_info.title),
             state: 0,
             architectures: main_app_info.architectures,
+            sourceUrl: sources[id] || '',
             // scheme: main_app_info.apps[id].scheme,
             // port: main_app_info.apps[id].port_map,
             // index: main_app_info.apps[id].index,
@@ -1502,10 +1508,11 @@ export default {
             <div class="is-flex-grow-1" />
             <AppStoreSourceManagement
               v-show="searchAndSourcesStatus !== 'showSearch'"
-              :total-apps="pageList.length"
+              :total-apps="filteredPageList.length"
               class="ml-2"
               @refreshAppStore="getStoreList"
               @refreshSize="refreshAppStoreSourceManagementSizeStatus"
+              @updateHiddenStores="hiddenStoreUrls = $event"
             />
           </div>
 
