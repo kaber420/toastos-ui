@@ -11,6 +11,9 @@
 			>
 				<h3 class="title is-header mb-0">{{ $t("Shared Folders") }}</h3>
 			</div>
+			<b-button class="mr-2" rounded size="is-small" @click="openSambaPanel">
+				{{ $t("Manage") }}
+			</b-button>
 			<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close');" />
 		</header>
 		<!-- Header End -->
@@ -42,6 +45,7 @@
 
 <script>
 import ShareListView from "./ShareListView.vue";
+import SambaPanel from "@/components/Samba/SambaPanel.vue";
 import events        from "@/events/events";
 
 export default {
@@ -88,6 +92,23 @@ export default {
 
 		selectShare() {
 			this.$EventBus.$emit(events.SELECT_SHARE);
+		},
+
+		openSambaPanel() {
+			this.$buefy.modal.open({
+				parent: this,
+				component: SambaPanel,
+				hasModalCard: true,
+				trapFocus: true,
+				canCancel: ["escape"],
+				scroll: "keep",
+				animation: "zoom-in",
+				events: {
+					close: () => {
+						this.getSharedList();
+					},
+				},
+			});
 		},
 	},
 };

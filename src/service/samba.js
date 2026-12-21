@@ -28,6 +28,28 @@ const samba = {
 		return api.delete(`${PREFIX}/connections/${id}`);
 	},
 
+	// Service
+	getServiceStatus() {
+		return api.get(`${PREFIX}/service/status`);
+	},
+
+	updateServiceConfig(data) {
+		return api.put(`${PREFIX}/service/config`, data);
+	},
+
+	// Users
+	getUsers() {
+		return api.get(`${PREFIX}/users`);
+	},
+
+	syncUserPassword(data) {
+		return api.post(`${PREFIX}/users`, data);
+	},
+
+	deleteUser(username) {
+		return api.delete(`${PREFIX}/users/${encodeURIComponent(username)}`);
+	},
+
 	// Shares
 	// get share list
 	getShares() {
@@ -37,6 +59,11 @@ const samba = {
 	// create a share
 	createShare(data) {
 		return api.post(`${PREFIX}/shares`, data);
+	},
+
+	// update a share
+	updateShare(id, data) {
+		return api.put(`${PREFIX}/shares/${id}`, data);
 	},
 
 	// delete a share
