@@ -1,6 +1,6 @@
 <template>
-	<div class="modal-card ports-panel-card">
-		<header class="modal-card-head">
+	<div :class="embedded ? 'ports-embedded' : 'modal-card ports-panel-card'">
+		<header v-if="!embedded" class="modal-card-head">
 			<div class="is-flex-grow-1 is-flex is-align-items-center">
 				<h3 class="title is-header mb-0">Open Ports</h3>
 				<b-tag class="ml-3" rounded type="is-light">{{ filteredPorts.length }}</b-tag>
@@ -8,7 +8,7 @@
 			<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close')" />
 		</header>
 
-		<section class="modal-card-body">
+		<section :class="embedded ? 'pt-2 is-relative' : 'modal-card-body'">
 			<div class="is-flex is-flex-wrap-wrap is-align-items-center mb-3 ports-toolbar">
 				<b-input
 					v-model.trim="search"
@@ -74,6 +74,12 @@
 <script>
 export default {
 	name: 'OpenPortsPanel',
+	props: {
+		embedded: {
+			type: Boolean,
+			default: false,
+		},
+	},
 	data() {
 		return {
 			isLoading: false,

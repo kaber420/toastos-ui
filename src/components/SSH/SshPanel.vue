@@ -1,6 +1,6 @@
 <template>
-	<div class="modal-card ssh-panel-card">
-		<header class="modal-card-head">
+	<div :class="embedded ? 'ssh-embedded is-relative' : 'modal-card ssh-panel-card'">
+		<header v-if="!embedded" class="modal-card-head">
 			<div class="is-flex-grow-1 is-flex is-align-items-center">
 				<h3 class="title is-header mb-0">SSH (sshd)</h3>
 				<b-tag :type="status.running ? 'is-success' : 'is-light'" class="ml-3" rounded>
@@ -10,7 +10,13 @@
 			<b-icon class="close-button" icon="close-outline" pack="casa" @click.native="$emit('close')" />
 		</header>
 
-		<section class="modal-card-body">
+		<section :class="embedded ? 'pt-2' : 'modal-card-body'">
+			<div v-if="embedded" class="is-flex is-align-items-center is-justify-content-space-between mb-2">
+				<span class="is-size-7 has-text-grey">sshd</span>
+				<b-tag :type="status.running ? 'is-success' : 'is-light'" rounded size="is-small">
+					{{ status.running ? $t('Running') : $t('Stopped') }}
+				</b-tag>
+			</div>
 			<b-tabs v-model="activeTab" :animated="false" @input="onTabChange">
 				<!-- Tab 1: Service -->
 				<b-tab-item :label="$t('Service')">
@@ -147,6 +153,12 @@
 <script>
 export default {
 	name: 'SshPanel',
+	props: {
+		embedded: {
+			type: Boolean,
+			default: false,
+		},
+	},
 	data() {
 		return {
 			activeTab: 0,

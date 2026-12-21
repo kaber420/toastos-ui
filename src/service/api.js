@@ -10,6 +10,7 @@ import port from './port.js';
 import sys from './sys.js';
 import storage from './storage.js';
 import samba from './samba.js';
+import security from './security.js';
 import sshd from './sshd.js';
 import users from "./users.js";
 import local_storage from "./local_storage.js";
@@ -35,6 +36,7 @@ export default {
 	// System
 	sys,
 	port,
+	security,
 	sshd,
 	// User
 	users,
