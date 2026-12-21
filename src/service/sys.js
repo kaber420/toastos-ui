@@ -189,5 +189,10 @@ const sys = {
 	leaveZeroTierNetwork(networkId) {
 		return api.delete(`${PREFIX}/zerotier/network/${networkId}`);
 	},
+
+	// Open Ports Viewer
+	getOpenPorts() {
+		return api.get(`${PREFIX}/ports/open`);
+	},
 }
 export default sys;

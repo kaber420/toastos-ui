@@ -5,6 +5,7 @@ import PortPanel from './settings/PortPanel.vue'
 import AppStoreSourcesPanel from './settings/AppStoreSourcesPanel.vue'
 import SambaPanel from './Samba/SambaPanel.vue'
 import SshPanel from './SSH/SshPanel.vue'
+import OpenPortsPanel from './Security/OpenPortsPanel.vue'
 import UpdateModal from './settings/UpdateModal.vue'
 import { mixin } from '@/mixins/mixin'
 import messages from '@/assets/lang'
@@ -279,6 +280,19 @@ export default {
       this.$buefy.modal.open({
         parent: this,
         component: SshPanel,
+        hasModalCard: true,
+        customClass: 'account-modal',
+        trapFocus: true,
+        canCancel: ['escape'],
+        scroll: 'keep',
+        animation: 'zoom-in',
+      })
+    },
+    showOpenPortsPanel() {
+      this.$refs.settingsDrop.toggle()
+      this.$buefy.modal.open({
+        parent: this,
+        component: OpenPortsPanel,
         hasModalCard: true,
         customClass: 'account-modal',
         trapFocus: true,
@@ -721,6 +735,22 @@ export default {
             </div>
           </div>
           <!-- SSH End -->
+
+          <!-- Open Ports Start -->
+          <div
+            class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
+          >
+            <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
+              <b-icon class="mr-1 ml-2" icon="port-outline" pack="casa" size="is-20" />
+              Open Ports
+            </div>
+            <div class="ml-2">
+              <b-button rounded size="is-small" type="is-dark" @click="showOpenPortsPanel">
+                View
+              </b-button>
+            </div>
+          </div>
+          <!-- Open Ports End -->
 
           <!--  Show other Docker container app(s) Switch Start  -->
           <div
