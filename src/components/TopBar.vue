@@ -4,6 +4,7 @@ import TerminalPanel from './logsAndTerminal/TerminalPanel.vue'
 import PortPanel from './settings/PortPanel.vue'
 import AppStoreSourcesPanel from './settings/AppStoreSourcesPanel.vue'
 import SambaPanel from './Samba/SambaPanel.vue'
+import SshPanel from './SSH/SshPanel.vue'
 import UpdateModal from './settings/UpdateModal.vue'
 import { mixin } from '@/mixins/mixin'
 import messages from '@/assets/lang'
@@ -265,6 +266,19 @@ export default {
       this.$buefy.modal.open({
         parent: this,
         component: SambaPanel,
+        hasModalCard: true,
+        customClass: 'account-modal',
+        trapFocus: true,
+        canCancel: ['escape'],
+        scroll: 'keep',
+        animation: 'zoom-in',
+      })
+    },
+    showSshPanel() {
+      this.$refs.settingsDrop.toggle()
+      this.$buefy.modal.open({
+        parent: this,
+        component: SshPanel,
         hasModalCard: true,
         customClass: 'account-modal',
         trapFocus: true,
@@ -691,6 +705,22 @@ export default {
             </div>
           </div>
           <!-- Samba End -->
+
+          <!-- SSH Start -->
+          <div
+            class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
+          >
+            <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
+              <b-icon class="mr-1 ml-2" icon="terminal-outline" pack="casa" size="is-20" />
+              SSH (sshd)
+            </div>
+            <div class="ml-2">
+              <b-button rounded size="is-small" type="is-dark" @click="showSshPanel">
+                {{ $t("Manage") }}
+              </b-button>
+            </div>
+          </div>
+          <!-- SSH End -->
 
           <!--  Show other Docker container app(s) Switch Start  -->
           <div
