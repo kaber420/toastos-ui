@@ -157,18 +157,10 @@ export default {
         // },
       },
       searchKey: '',
-      currentCate: {},
-      // currentAuthor: {},
-      currentAuthor: { count: 0, font: 'author', id: 0, name: 'All' },
+      currentCate: { id: 0, name: 'All', count: 0, font: 'category' },
       currentSort: {},
-      hiddenStoreUrls: [],
+      selectedStoreUrl: '',
       cateMenu: [],
-      authorMenu: [
-        { count: 0, font: 'author', id: 0, name: 'All' },
-        { count: 0, font: 'author', id: 1, name: 'official' },
-        { count: 0, font: 'author', id: 2, name: 'by_casaos' },
-        { count: 0, font: 'author', id: 3, name: 'community' },
-      ],
       sortMenu: [
         { icon: '', slash: 'rank', name: 'Popular' },
         { icon: '', slash: 'new', name: 'New' },
@@ -267,20 +259,54 @@ export default {
       }
       return this.arch
     },
-    filteredPageList() {
-      if (Object.keys(this.pageList).length === 0)
+    storeFilteredApps() {
+      if (!Array.isArray(this.pageList) || this.pageList.length === 0)
         return []
-      return this.pageList.filter((app) => {
-        if (app.sourceUrl && this.hiddenStoreUrls.includes(app.sourceUrl)) {
-          return false
+      if (!this.selectedStoreUrl)
+        return this.pageList
+      return this.pageList.filter(app => app.sourceUrl === this.selectedStoreUrl)
+    },
+    visibleCateMenu() {
+      const counts = new Map()
+      for (const app of this.storeFilteredApps) {
+        if (!app.category)
+          continue
+        counts.set(app.category, (counts.get(app.category) || 0) + 1)
+      }
+      const list = [
+        { id: 0, name: 'All', font: 'category', count: this.storeFilteredApps.length },
+      ]
+      const seen = new Set()
+      for (const meta of this.cateMenu) {
+        if (meta.name === 'All')
+          continue
+        const count = counts.get(meta.name) || 0
+        if (count > 0) {
+          list.push({ id: meta.id, name: meta.name, font: meta.font || 'mdi-apps', count })
+          seen.add(meta.name)
         }
-        const keywords = (app.title + app.tagline)?.toLocaleLowerCase() ?? ''
-        for (const term of this.searchKey.split(' ')) {
-          if (keywords.includes(term.toLocaleLowerCase())) {
-            return true
-          }
-        }
-        return false
+      }
+      const extra = Array.from(counts.keys())
+        .filter(name => !seen.has(name))
+        .sort()
+      for (const name of extra) {
+        list.push({ id: name, name, font: 'mdi-apps', count: counts.get(name) })
+      }
+      return list
+    },
+    filteredPageList() {
+      let list = this.storeFilteredApps
+      const cateName = this.currentCate?.name
+      if (cateName && cateName !== 'All') {
+        list = list.filter(app => app.category === cateName)
+      }
+      const rawQuery = (this.searchKey || '').trim().toLocaleLowerCase()
+      if (!rawQuery)
+        return list
+      const terms = rawQuery.split(/\s+/).filter(Boolean)
+      return list.filter((app) => {
+        const keywords = `${app.title || ''} ${app.tagline || ''}`.toLocaleLowerCase()
+        return terms.every(term => keywords.includes(term))
       })
     },
     isMobile() {
@@ -299,21 +325,11 @@ export default {
         this.isLoading = false
       }
     },
-    currentCate: {
-      handler(val) {
-        if (!this.isFirst) {
-          this.counterPatchGetStoreList++
-        }
-      },
-      deep: true,
-    },
-    currentAuthor: {
-      handler(val) {
-        if (!this.isFirst) {
-          this.counterPatchGetStoreList++
-        }
-      },
-      deep: true,
+    visibleCateMenu(list) {
+      const cateName = this.currentCate?.name
+      if (cateName && cateName !== 'All' && !list.some(c => c.name === cateName)) {
+        this.currentCate = list[0]
+      }
     },
     // Watch if app sort changes
     currentSort: {
@@ -448,6 +464,20 @@ export default {
      * @param {*}
      * @return {*} void
      */
+    onSelectStore(url) {
+      this.selectedStoreUrl = url || ''
+      const cateName = this.currentCate?.name
+      if (cateName && cateName !== 'All' && !this.visibleCateMenu.some(c => c.name === cateName)) {
+        this.currentCate = this.visibleCateMenu[0]
+      }
+    },
+
+    refreshAllStoreData() {
+      this.getCategoryList()
+      this.getStoreList()
+      this.getStoreRecommend()
+    },
+
     async getCategoryList() {
       this.isLoading = true
       try {
@@ -456,10 +486,13 @@ export default {
             return item.count > 0
           }),
         )
-        this.currentCate = this.cateMenu[0]
+        if (!this.currentCate?.name) {
+          this.currentCate = { id: 0, name: 'All', count: 0, font: 'category' }
+        }
         this.currentSort = this.sortMenu[0]
         if (this.isFirst) {
           this.isFirst = false
+          await this.getStoreList()
         }
       }
       catch (error) {
@@ -506,31 +539,11 @@ export default {
       this.isLoading = true
 
       try {
-        const category = this.currentCate.name
-        const authorType = this.currentAuthor.name
-        let res
-        if (authorType !== 'All' && category !== 'All') {
-          res = await this.$openAPI.appManagement.appStore
-            .composeAppStoreInfoList(category, authorType)
-            .then(res => res.data.data)
-        }
-        else if (authorType !== 'All') {
-          res = await this.$openAPI.appManagement.appStore
-            .composeAppStoreInfoList(undefined, authorType)
-            .then(res => res.data.data)
-        }
-        else if (category !== 'All') {
-          res = await this.$openAPI.appManagement.appStore
-            .composeAppStoreInfoList(category, undefined, false)
-            .then(res => res.data.data)
-        }
-        else {
-          res = await this.$openAPI.appManagement.appStore
-            .composeAppStoreInfoList()
-            .then(res => res.data.data)
-        }
+        const res = await this.$openAPI.appManagement.appStore
+          .composeAppStoreInfoList()
+          .then(res => res.data.data)
 
-        const list = res.list
+        const list = res.list || {}
         const sources = res.sources || {}
         const listRes = Object.keys(list).map((id) => {
           const main_app_info = list[id]
@@ -1407,7 +1420,7 @@ export default {
                 >
                   <template #trigger="{ active }">
                     <b-button
-                      :label="currentCate.name"
+                      :label="currentCate.name || 'All'"
                       type="is-text"
                       icon-left="category"
                       icon-pack="casa"
@@ -1415,9 +1428,9 @@ export default {
                     />
                   </template>
                   <b-dropdown-item
-                    v-for="menu in cateMenu"
-                    :key="menu.id"
-                    :class="menu.id == currentCate.id ? 'is-active' : ''"
+                    v-for="menu in visibleCateMenu"
+                    :key="menu.name"
+                    :class="menu.name === currentCate.name ? 'is-active' : ''"
                     :data-title="menu.count"
                     :value="menu"
                     aria-role="listitem"
@@ -1436,54 +1449,6 @@ export default {
               </div>
             </transition>
             <!-- Cate End -->
-
-            <!-- Author Start -->
-            <transition name="slide-fade">
-              <div
-                v-if="!activeAppStoreSourceInput || !isMobile"
-                class="hover-effect is-flex is-align-items-center _dropdown is-clickable"
-              >
-                <b-dropdown
-                  v-model="currentAuthor"
-                  :max-height="240"
-                  :mobile-modal="false"
-                  animation="fade1"
-                  aria-role="list"
-                  class="app-select file-dropdown"
-                  position="is-bottom-right"
-                  scrollable
-                >
-                  <template #trigger="{ active }">
-                    <b-button
-                      :label="currentAuthor.name"
-                      type="is-text"
-                      icon-left="posted-by"
-                      icon-pack="casa"
-                      :icon-right="active ? 'up-outline' : 'down-outline'"
-                    />
-                  </template>
-                  <b-dropdown-item
-                    v-for="menu in authorMenu"
-                    :key="menu.id"
-                    :class="menu.id == currentAuthor.id ? 'is-active' : ''"
-                    :data-title="menu.count"
-                    :value="menu"
-                    aria-role="listitem"
-                    class="_dropdown__item"
-                  >
-                    <div
-                      class="media is-align-items-center is-flex has-text-full-03"
-                      @click="$messageBus('appstore_author', menu.name)"
-                    >
-                      <div class="media-content">
-                        <h3>{{ menu.name }}</h3>
-                      </div>
-                    </div>
-                  </b-dropdown-item>
-                </b-dropdown>
-              </div>
-            </transition>
-            <!-- Author End -->
 
             <transition name="search-fade">
               <b-icon
@@ -1510,9 +1475,9 @@ export default {
               v-show="searchAndSourcesStatus !== 'showSearch'"
               :total-apps="filteredPageList.length"
               class="ml-2"
-              @refreshAppStore="getStoreList"
+              @refreshAppStore="refreshAllStoreData"
               @refreshSize="refreshAppStoreSourceManagementSizeStatus"
-              @updateHiddenStores="hiddenStoreUrls = $event"
+              @selectStore="onSelectStore"
             />
           </div>
 
