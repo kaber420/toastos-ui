@@ -19,6 +19,11 @@ const sys = {
 		return api.get(`${PREFIX}/version`);
 	},
 
+	// get ToastOS news feed
+	getNews() {
+		return api.get(`${PREFIX}/news`);
+	},
+
 	// Hardware Info
 	hardwareInfo() {
 		return api.get(`${PREFIX}/hardware`)

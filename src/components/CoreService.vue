@@ -3,8 +3,7 @@ import { Swiper, SwiperSlide } from 'vue-awesome-swiper'
 import sortBy from 'lodash/sortBy'
 import noticeBlock from '@/components/noticBlock/noticeBlock'
 import { mixin } from '@/mixins/mixin'
-import SyncBlock from '@/components/syncthing/SyncBlock.vue'
-import SmartBlock from '@/components/smartHome/SmartBlock.vue'
+import NewsBanner from '@/components/News/NewsBanner.vue'
 import events from '@/events/events'
 import Business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import DiskLearnMore from '@/components/Storage/DiskLearnMore.vue'
@@ -12,7 +11,7 @@ import { ice_i18n } from '@/mixins/base/common-i18n'
 
 export default {
   name: 'CoreService',
-  components: { SmartBlock, SyncBlock, NoticeBlock: noticeBlock, Swiper, SwiperSlide },
+  components: { NewsBanner, NoticeBlock: noticeBlock, Swiper, SwiperSlide },
   mixins: [mixin, Business_ShowNewAppTag],
   inject: ['homeShowFiles'],
   data() {
@@ -48,23 +47,34 @@ export default {
         },
       },
       noticesData: {},
+      newsItems: [],
       dockerProgress: {},
       totalPercentage: 0,
     }
   },
   computed: {
-    recommendShow() {
-      return this.$store.state.recommendSwitch
+    rssShow() {
+      return Boolean(this.$store.state.rssSwitch)
+    },
+    visibleNews() {
+      return this.rssShow ? this.newsItems : []
     },
     noticeLength() {
       return Object.keys(this.noticesData).length
     },
-    // full width to show with single notice card
+    totalSlides() {
+      return this.noticeLength + (this.visibleNews.length > 0 ? 1 : 0)
+    },
+    // full width to show with single card
     showFullCard() {
-      return this.noticeLength === 1 && !this.recommendShow
+      return this.totalSlides === 1
     },
   },
   watch: {
+    rssShow(val) {
+      if (val && this.newsItems.length === 0)
+        this.fetchNews()
+    },
     noticeLength: {
       handler(val, oldValue) {
         if (val === oldValue) {
@@ -86,6 +96,8 @@ export default {
   created() {
     this.getMessageFromLetter()
     this.initUIEventBus()
+    if (this.rssShow)
+      this.fetchNews()
   },
   mounted() {
     this.WSHub = this.initMessageBus()
@@ -97,6 +109,16 @@ export default {
     this.destroyUIEventBus()
   },
   methods: {
+    async fetchNews() {
+      try {
+        const res = await this.$api.sys.getNews()
+        if (res.data && res.data.success === 200 && Array.isArray(res.data.data))
+          this.newsItems = res.data.data
+      }
+      catch {
+        // Fail silently when offline or unconfigured.
+      }
+    },
     _isValidDiskEvent(evt) {
       let p = {}
       if (typeof evt?.properties === 'string') {
@@ -568,14 +590,11 @@ export default {
     <SwiperSlide v-for="(noticeCard, key) in noticesData" :key="key" :class="{ _singleWidth: showFullCard }">
       <NoticeBlock :notice-data="noticeCard" :notice-type="key" @delete-notice="refreshNotice" />
     </SwiperSlide>
-    <SwiperSlide v-if="recommendShow">
-      <SyncBlock />
-    </SwiperSlide>
-    <SwiperSlide v-if="recommendShow">
-      <SmartBlock />
+    <SwiperSlide v-if="visibleNews.length > 0" :class="{ _singleWidth: showFullCard }">
+      <NewsBanner :items="visibleNews" :compact="showFullCard" />
     </SwiperSlide>
     <template #pagination>
-      <div v-show="recommendShow || noticeLength !== 0" class="swiper-pagination" />
+      <div v-show="totalSlides > 0" class="swiper-pagination" />
     </template>
     <template #button-prev>
       <img

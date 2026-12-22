@@ -427,27 +427,8 @@ export default {
     },
 
     rssConfirm() {
-      if (this.rss_switch == false) {
-        this.barData.rss_switch = false
-        return this.saveData()
-      }
-      this.$buefy.dialog.confirm({
-        title: this.$t('Show news feed from CasaOS Blog'),
-        message: this.$t(
-          'CasaOS dashboard will get the the latest news feed of https://blog.casaos.io via Internet, which might leave your visit records to the site. Do you accept?',
-        ),
-        type: 'is-dark',
-        confirmText: this.$t('Accept'),
-        cancelText: this.$t('Cancel'),
-        onConfirm: () => {
-          this.barData.rss_switch = true
-          this.saveData()
-        },
-        onCancel: () => {
-          this.barData.rss_switch = false
-          this.rss_switch = false
-        },
-      })
+      this.barData.rss_switch = this.rss_switch
+      return this.saveData()
     },
     power(key) {
       if (this[key.toLowerCase()] !== 'Are you sure?') {
@@ -751,7 +732,7 @@ export default {
           >
             <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
               <b-icon class="mr-1 ml-2" icon="news-outline" pack="casa" size="is-20" />
-              {{ $t("Show news feed from CasaOS Blog") }}
+              {{ $t("Show ToastOS News") }}
             </div>
             <div>
               <b-field>
@@ -766,31 +747,6 @@ export default {
             </div>
           </div>
           <!--  Show other Docker container app(s) Switch End  -->
-          <!--  Recommended modules Switch Start  -->
-          <div
-            class="is-flex is-align-items-center mb-1 _is-large _box hover-effect _is-radius pr-2 mr-4 ml-4"
-          >
-            <div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
-              <b-icon
-                class="mr-1 ml-2"
-                icon="display-applications-outline"
-                pack="casa"
-                size="is-20"
-              />
-              {{ $t("Show Recommended Apps") }}
-            </div>
-            <div>
-              <b-field>
-                <b-switch
-                  v-model="barData.recommend_switch"
-                  class="is-flex-direction-row-reverse mr-0 _small"
-                  type="is-dark"
-                  @input="saveData"
-                />
-              </b-field>
-            </div>
-          </div>
-          <!-- Recommended modules Switch End  -->
 
           <!-- Automount USB Drive Start  -->
           <div
