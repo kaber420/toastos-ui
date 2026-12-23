@@ -19,6 +19,7 @@
         <div class="column is-3">
           <b-field :label="$t('Type')">
             <b-select v-model="form.type" expanded @input="onTypeChange">
+              <option value="system">System (ToastOS)</option>
               <option value="docker">Docker</option>
               <option value="host">Host / Port</option>
               <option value="custom_api">Custom API</option>
@@ -36,11 +37,21 @@
         </div>
       </div>
 
+      <!-- System target (native ToastOS UtilizationHub) -->
+      <div v-if="form.type === 'system'" class="notification is-info is-light py-2 px-3 is-size-7 mb-2">
+        Uses live ToastOS telemetry (cpu_percent, cpu_temp, ram_percent, ram_used_gb, disk_percent, disk_used_gb).
+      </div>
+
       <!-- Docker target -->
-      <div v-if="form.type === 'docker'" class="columns is-variable is-2 mb-2">
+      <div v-else-if="form.type === 'docker'" class="columns is-variable is-2 mb-2">
         <div class="column is-6">
           <b-field :label="$t('Container')">
-            <b-input v-model="form.container" list="toast-docker-list" placeholder="nginx" />
+            <b-select v-if="dockerContainers.length > 0" v-model="form.container" expanded placeholder="Select container">
+              <option v-for="c in dockerContainers" :key="c.name" :value="c.name">
+                {{ c.name }} ({{ c.state }})
+              </option>
+            </b-select>
+            <b-input v-else v-model="form.container" list="toast-docker-list" placeholder="container name" />
           </b-field>
           <datalist id="toast-docker-list">
             <option v-for="app in appSuggestions" :key="app" :value="app" />
@@ -115,7 +126,7 @@
       <div class="columns is-variable is-2 mb-2">
         <div class="column is-4">
           <b-field :label="$t('Refresh (s)')">
-            <b-input v-model.number="form.refresh_sec" max="3600" min="10" type="number" />
+            <b-input v-model.number="form.refresh_sec" max="3600" min="3" type="number" />
           </b-field>
         </div>
         <div class="column is-8">
@@ -269,6 +280,13 @@
 
 <script>
 function defaultBlocksForType(type) {
+  if (type === 'system') {
+    return [
+      { id: 'b1', type: 'gauge', label: 'CPU', field: 'cpu_percent', unit: '%', span: 1 },
+      { id: 'b2', type: 'gauge', label: 'RAM', field: 'ram_percent', unit: '%', span: 1 },
+      { id: 'b3', type: 'bar', label: 'Disk', field: 'disk_percent', unit: '%', span: 2 },
+    ]
+  }
   if (type === 'docker') {
     return [
       { id: 'b1', type: 'gauge', label: 'CPU', field: 'cpu', unit: '%', span: 1 },
@@ -309,12 +327,13 @@ export default {
       testError: '',
       testPreview: '',
       discoveredFields: [],
+      dockerContainers: [],
       hasToken: Boolean(w && w.has_token),
       form: w
         ? {
             title: w.title || '',
             size: w.size || '2x2',
-            type: w.type || 'docker',
+            type: w.type || 'system',
             linked_app: w.linked_app || '',
             url: w.url || '',
             host: w.host || '',
@@ -323,14 +342,14 @@ export default {
             auth_type: w.auth_type || 'none',
             auth_header: w.auth_header || 'X-API-Key',
             token: '',
-            refresh_sec: w.refresh_sec || 30,
+            refresh_sec: w.refresh_sec || 5,
             link_url: w.link_url || '',
             blocks: (w.blocks || []).map(b => ({ ...b })),
           }
         : {
             title: '',
             size: '2x2',
-            type: 'docker',
+            type: 'system',
             linked_app: '',
             url: '',
             host: '',
@@ -339,9 +358,9 @@ export default {
             auth_type: 'none',
             auth_header: 'X-API-Key',
             token: '',
-            refresh_sec: 30,
+            refresh_sec: 5,
             link_url: '',
-            blocks: defaultBlocksForType('docker'),
+            blocks: defaultBlocksForType('system'),
           },
     }
   },
@@ -350,10 +369,23 @@ export default {
       return Boolean(this.widget && this.widget.id)
     },
   },
+  mounted() {
+    this.loadContainers()
+  },
   methods: {
+    async loadContainers() {
+      try {
+        const res = await this.$api.widgets.listContainers()
+        this.dockerContainers = res.data?.data || []
+      }
+      catch {
+        this.dockerContainers = []
+      }
+    },
     onTypeChange(type) {
       if (!this.isEdit) {
         this.form.blocks = defaultBlocksForType(type)
+        this.form.refresh_sec = type === 'system' || type === 'docker' ? 5 : 30
         this.discoveredFields = []
         this.testError = ''
         this.testPreview = ''

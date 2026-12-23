@@ -24,6 +24,9 @@ const widgets = {
   runAction(id, blockId) {
     return api.post(`${PREFIX}/${encodeURIComponent(id)}/action/${encodeURIComponent(blockId)}`)
   },
+  listContainers() {
+    return api.get(`${PREFIX}/containers`)
+  },
 }
 
 export default widgets

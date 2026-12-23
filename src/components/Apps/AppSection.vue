@@ -211,7 +211,7 @@ export default {
 			if (!document.hidden && this.widgets.length > 0) {
 				this.loadWidgetData()
 			}
-		}, 15000)
+		}, 5000)
 		this.draggable = this.isMobile() ? '' : '.handle'
 		this.$EventBus.$on(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING, () => {
 			this.showInstall(SYNCTHING_STORE_ID)
@@ -240,6 +240,9 @@ export default {
 		onVisibilityChange () {
 			if (!document.hidden) {
 				this.getList()
+				if (this.widgets.length > 0) {
+					this.loadWidgetData()
+				}
 			}
 		},
 
