@@ -24,6 +24,11 @@ const sys = {
 		return api.get(`${PREFIX}/news`);
 	},
 
+	// get curated recommended apps feed
+	getRecommendedApps() {
+		return api.get(`${PREFIX}/recommended-apps`);
+	},
+
 	// Hardware Info
 	hardwareInfo() {
 		return api.get(`${PREFIX}/hardware`)

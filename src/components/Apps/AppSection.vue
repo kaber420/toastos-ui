@@ -217,6 +217,8 @@ export default {
 			this.showInstall(SYNCTHING_STORE_ID)
 		})
 
+		this.$EventBus.$on(events.OPEN_APP_STORE_APP, this.onOpenAppStoreApp)
+
 		this.$EventBus.$on(events.RELOAD_APP_LIST, () => {
 			this.getList()
 		})
@@ -227,6 +229,7 @@ export default {
 			this.widgetRefreshTimer = null
 		}
 		this.$EventBus.$off(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING)
+		this.$EventBus.$off(events.OPEN_APP_STORE_APP, this.onOpenAppStoreApp)
 		this.$EventBus.$off(events.RELOAD_APP_LIST)
 		window.removeEventListener('resize', this.getSkCount)
 		document.removeEventListener('visibilitychange', this.onVisibilityChange)
@@ -237,6 +240,12 @@ export default {
 		this.getSkCount()
 	},
 	methods: {
+		onOpenAppStoreApp (appId) {
+			if (appId) {
+				this.showInstall(appId)
+			}
+		},
+
 		onVisibilityChange () {
 			if (!document.hidden) {
 				this.getList()

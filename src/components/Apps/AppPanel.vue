@@ -72,7 +72,7 @@ export default {
     id: String,
     state: String,
     storeId: {
-      type: Number,
+      type: [Number, String],
       default: 0,
     },
     isCasa: {
@@ -383,7 +383,7 @@ export default {
     }
 
     // If StoreId is not 0
-    if (this.storeId != 0) {
+    if (this.storeId && this.storeId !== 0) {
       this.showAppDetial(this.storeId)
     }
 

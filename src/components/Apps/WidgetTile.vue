@@ -50,7 +50,7 @@
           <div v-if="block.type === 'gauge'" class="widget-block__gauge">
             <RadialBar
               circle-border-width="4px"
-              dot-diameter="5.5rem"
+              :dot-diameter="isCompactTile ? '4.1rem' : '5rem'"
               extend-content=""
               fluid
               :label="block.label"
@@ -178,11 +178,11 @@
           <!-- Action Button (Docker / Custom API) -->
           <div v-else-if="block.type === 'button'" class="widget-block__button">
             <b-button
+              class="widget-action-btn"
               expanded
               :loading="runningBlockId === block.id"
               rounded
               size="is-small"
-              type="is-primary is-light"
               @click="onActionClick(block)"
             >
               {{ block.label || 'Run' }}
@@ -249,6 +249,9 @@ export default {
     sizeClass() {
       const sz = this.widget.size || '1x1'
       return `widget-tile--${sz}`
+    },
+    isCompactTile() {
+      return (this.widget?.size || '1x1') === '1x1'
     },
     overallStatus() {
       if (!this.data)
@@ -387,15 +390,18 @@ export default {
 <style lang="scss" scoped>
 .widget-tile {
   position: relative;
-  min-height: 7.5rem;
-  border-radius: 1rem;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  height: 100%;
+}
+
+.widget-tile--1x1 {
+  aspect-ratio: 1 / 1;
 }
 
 .widget-tile--2x1 {
   @include tablet {
     grid-column: span 2;
+    aspect-ratio: 2 / 1;
   }
 }
 
@@ -403,6 +409,7 @@ export default {
   @include tablet {
     grid-column: span 2;
     grid-row: span 2;
+    aspect-ratio: 1 / 1;
   }
 }
 
@@ -410,7 +417,8 @@ export default {
   position: relative;
   z-index: 2;
   height: 100%;
-  padding: 0.75rem 0.9rem;
+  min-height: 0;
+  padding: 0.65rem 0.75rem;
 }
 
 .widget-tile__title-wrap {
@@ -486,8 +494,9 @@ export default {
 .widget-tile__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem 0.75rem;
-  align-content: center;
+  gap: 0.35rem 0.5rem;
+  align-content: space-between;
+  min-height: 0;
 }
 
 .widget-block--span-2 {
@@ -514,17 +523,33 @@ export default {
 
 .widget-block__stat {
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.25rem 0.35rem;
-  border-radius: 0.5rem;
-  background: rgba(255, 255, 255, 0.05);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-height: 1.65rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .widget-block__kpi {
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: #fff;
+}
+
+.widget-action-btn {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #fff !important;
+  border: none !important;
+  height: 1.65rem !important;
+  font-size: 0.72rem !important;
+  font-weight: 500;
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.24) !important;
+  }
 }
 
 .widget-block__spark-chart {

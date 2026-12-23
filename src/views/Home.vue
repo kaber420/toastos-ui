@@ -33,6 +33,7 @@ export default {
       isLoading: true,
       hardwareInfoLoading: true,
       utilizationStream: null,
+      utilizationReconnectTimer: null,
       user_id: localStorage.getItem('user_id') ? localStorage.getItem('user_id') : 1,
       isFileActive: false,
       barData: {},
@@ -178,14 +179,25 @@ export default {
         }
       })
       es.onerror = () => {
-        if (this.hardwareInfoLoading) {
-          this.getHardwareInfo()
+        this.closeUtilizationStream()
+        this.getHardwareInfo()
+        if (!document.hidden) {
+          this.utilizationReconnectTimer = setTimeout(() => {
+            this.utilizationReconnectTimer = null
+            if (!document.hidden) {
+              this.connectUtilizationStream()
+            }
+          }, 5000)
         }
       }
       this.utilizationStream = es
     },
 
     closeUtilizationStream() {
+      if (this.utilizationReconnectTimer) {
+        clearTimeout(this.utilizationReconnectTimer)
+        this.utilizationReconnectTimer = null
+      }
       if (this.utilizationStream) {
         this.utilizationStream.close()
         this.utilizationStream = null
@@ -205,6 +217,7 @@ export default {
         if (res.data.success === 200) {
           this.hardwareInfoLoading = false
           this.$store.commit('SET_HARDWARE_INFO', res.data.data)
+          this.$EventBus.$emit('utilization:update', res.data.data)
         }
       })
     },

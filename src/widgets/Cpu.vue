@@ -16,10 +16,10 @@
 			<div class="columns is-mobile mt-0 mb-1">
 				<div class="column is-half has-text-centered">
 					<radial-bar :extendContent="power + temperature" :extendContentClickable="true"
-						:percent="parseInt(cpuSeries)" label="CPU" @extendContentClick="changeFormat"></radial-bar>
+						:percent="Math.round(Number(cpuSeries) || 0)" label="CPU" @extendContentClick="changeFormat"></radial-bar>
 				</div>
 				<div class="column is-half has-text-centered">
-					<radial-bar :extendContent="renderSize(totalMemory)" :percent="parseInt(ramSeries)"
+					<radial-bar :extendContent="renderSize(totalMemory)" :percent="Math.round(Number(ramSeries) || 0)"
 						label="RAM"></radial-bar>
 				</div>
 			</div>

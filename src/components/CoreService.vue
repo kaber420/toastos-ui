@@ -4,6 +4,7 @@ import sortBy from 'lodash/sortBy'
 import noticeBlock from '@/components/noticBlock/noticeBlock'
 import { mixin } from '@/mixins/mixin'
 import NewsBanner from '@/components/News/NewsBanner.vue'
+import SuggestedAppsBanner from '@/components/News/SuggestedAppsBanner.vue'
 import events from '@/events/events'
 import Business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import DiskLearnMore from '@/components/Storage/DiskLearnMore.vue'
@@ -11,7 +12,7 @@ import { ice_i18n } from '@/mixins/base/common-i18n'
 
 export default {
   name: 'CoreService',
-  components: { NewsBanner, NoticeBlock: noticeBlock, Swiper, SwiperSlide },
+  components: { NewsBanner, SuggestedAppsBanner, NoticeBlock: noticeBlock, Swiper, SwiperSlide },
   mixins: [mixin, Business_ShowNewAppTag],
   inject: ['homeShowFiles'],
   data() {
@@ -48,6 +49,7 @@ export default {
       },
       noticesData: {},
       newsItems: [],
+      suggestedApps: [],
       dockerProgress: {},
       totalPercentage: 0,
     }
@@ -56,14 +58,16 @@ export default {
     rssShow() {
       return Boolean(this.$store.state.rssSwitch)
     },
-    visibleNews() {
-      return this.rssShow ? this.newsItems : []
+    recommendShow() {
+      return Boolean(this.$store.state.recommendSwitch)
     },
     noticeLength() {
       return Object.keys(this.noticesData).length
     },
     totalSlides() {
-      return this.noticeLength + (this.visibleNews.length > 0 ? 1 : 0)
+      return this.noticeLength
+        + (this.rssShow ? 1 : 0)
+        + (this.recommendShow ? 1 : 0)
     },
     // full width to show with single card
     showFullCard() {
@@ -74,6 +78,10 @@ export default {
     rssShow(val) {
       if (val && this.newsItems.length === 0)
         this.fetchNews()
+    },
+    recommendShow(val) {
+      if (val && this.suggestedApps.length === 0)
+        this.fetchSuggestedApps()
     },
     noticeLength: {
       handler(val, oldValue) {
@@ -98,6 +106,8 @@ export default {
     this.initUIEventBus()
     if (this.rssShow)
       this.fetchNews()
+    if (this.recommendShow)
+      this.fetchSuggestedApps()
   },
   mounted() {
     this.WSHub = this.initMessageBus()
@@ -117,6 +127,51 @@ export default {
       }
       catch {
         // Fail silently when offline or unconfigured.
+      }
+    },
+    async fetchSuggestedApps() {
+      try {
+        const catalogRes = await this.$openAPI.appManagement.appStore.composeAppStoreInfoList()
+        const catalogData = catalogRes?.data?.data || {}
+        const list = catalogData.list || {}
+        const catalogIds = Object.keys(list)
+        if (catalogIds.length === 0) {
+          this.suggestedApps = []
+          return
+        }
+
+        const installed = new Set(catalogData.installed || [])
+        const idByLower = new Map(catalogIds.map(id => [id.toLowerCase(), id]))
+
+        const feedRes = await this.$api.sys.getRecommendedApps()
+        const feedData = feedRes?.data?.success === 200 ? feedRes.data.data : null
+        const feedItems = Array.isArray(feedData?.items) ? feedData.items : []
+        const maxItems = feedData?.max_items > 0 ? feedData.max_items : 8
+
+        this.suggestedApps = feedItems
+          .map((item) => {
+            const realId = idByLower.get(String(item.appid || '').toLowerCase())
+            if (!realId || installed.has(realId))
+              return null
+            const app = list[realId]
+            if (!app)
+              return null
+            return {
+              id: realId,
+              title: ice_i18n(app.title),
+              tagline: ice_i18n(app.tagline),
+              summary: item.summary || '',
+              category: app.category || '',
+              badge: item.badge || '',
+              rating: item.rating || 0,
+              icon: app.icon || '',
+            }
+          })
+          .filter(Boolean)
+          .slice(0, maxItems)
+      }
+      catch {
+        this.suggestedApps = []
       }
     },
     _isValidDiskEvent(evt) {
@@ -173,6 +228,8 @@ export default {
         this.homeShowFiles(path)
       })
 
+      this.$EventBus.$on(events.RELOAD_APP_LIST, this.onReloadAppList)
+
       this.$EventBus.$on('casaUI:openDiskLearnMore', () => {
         this.$buefy.modal.open({
           parent: this,
@@ -192,8 +249,13 @@ export default {
     },
     destroyUIEventBus() {
       this.$EventBus.$off('casaUI:openInFiles')
+      this.$EventBus.$off(events.RELOAD_APP_LIST, this.onReloadAppList)
       this.$EventBus.$off('casaUI:openDiskLearnMore')
       // this.$EventBus.$off('casaUI:openStorageManager');
+    },
+    onReloadAppList() {
+      if (this.recommendShow)
+        this.fetchSuggestedApps()
     },
     triggerUIEventBus(event) {
       const eventJson = JSON.parse(event)
@@ -568,6 +630,10 @@ export default {
         isNewTag: res.Properties['docker:image:updated'] === 'true',
       })
     },
+    'app-store:register-end': function () {
+      if (this.recommendShow)
+        this.fetchSuggestedApps()
+    },
     'app:install-progress': function (res) {
       const title = ice_i18n(JSON.parse(res.Properties['app:title']))
       this.transformAppInstallationProgress({
@@ -590,8 +656,11 @@ export default {
     <SwiperSlide v-for="(noticeCard, key) in noticesData" :key="key" :class="{ _singleWidth: showFullCard }">
       <NoticeBlock :notice-data="noticeCard" :notice-type="key" @delete-notice="refreshNotice" />
     </SwiperSlide>
-    <SwiperSlide v-if="visibleNews.length > 0" :class="{ _singleWidth: showFullCard }">
-      <NewsBanner :items="visibleNews" :compact="showFullCard" />
+    <SwiperSlide v-if="rssShow" :class="{ _singleWidth: showFullCard }">
+      <NewsBanner :items="newsItems" />
+    </SwiperSlide>
+    <SwiperSlide v-if="recommendShow" :class="{ _singleWidth: showFullCard }">
+      <SuggestedAppsBanner :apps="suggestedApps" />
     </SwiperSlide>
     <template #pagination>
       <div v-show="totalSlides > 0" class="swiper-pagination" />
