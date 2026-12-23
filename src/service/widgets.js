@@ -21,6 +21,9 @@ const widgets = {
   getData() {
     return api.get(`${PREFIX}/data`)
   },
+  runAction(id, blockId) {
+    return api.post(`${PREFIX}/${encodeURIComponent(id)}/action/${encodeURIComponent(blockId)}`)
+  },
 }
 
 export default widgets

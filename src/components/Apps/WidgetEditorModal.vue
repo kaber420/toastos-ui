@@ -166,16 +166,25 @@
               <option value="gauge">Gauge</option>
               <option value="bar">Bar</option>
               <option value="sparkline">Spark</option>
+              <option value="list">List</option>
+              <option value="carousel">Carousel</option>
+              <option value="button">Button</option>
             </b-select>
           </div>
           <div class="column is-3">
             <b-input v-model="block.label" placeholder="Label" size="is-small" />
           </div>
           <div class="column is-3">
-            <b-input v-model="block.field" placeholder="Field / JSON path" size="is-small" />
+            <b-input
+              v-if="block.type !== 'button'"
+              v-model="block.field"
+              :placeholder="block.type === 'list' || block.type === 'carousel' ? 'Array path' : 'Field / JSON path'"
+              size="is-small"
+            />
+            <span v-else class="is-size-7 has-text-grey">Action button</span>
           </div>
           <div class="column is-1">
-            <b-input v-model="block.unit" placeholder="%" size="is-small" />
+            <b-input v-if="block.type !== 'button' && block.type !== 'list' && block.type !== 'carousel'" v-model="block.unit" placeholder="%" size="is-small" />
           </div>
           <div class="column is-2">
             <b-select v-model.number="block.span" expanded size="is-small">
@@ -193,6 +202,60 @@
               @click="removeBlock(idx)"
             />
           </div>
+
+          <!-- Extra options for list / carousel -->
+          <template v-if="block.type === 'list' || block.type === 'carousel'">
+            <div class="column is-3">
+              <b-input v-model="block.label_field" placeholder="Label key (name)" size="is-small" />
+            </div>
+            <div class="column is-3">
+              <b-input v-model="block.value_field" placeholder="Value key (status)" size="is-small" />
+            </div>
+            <div class="column is-4">
+              <b-input v-model="block.sub_field" placeholder="Subtitle key (opt)" size="is-small" />
+            </div>
+            <div class="column is-2">
+              <b-input v-model.number="block.limit" max="20" min="1" placeholder="5" size="is-small" type="number" />
+            </div>
+          </template>
+
+          <!-- Extra options for button -->
+          <template v-else-if="block.type === 'button'">
+            <template v-if="form.type === 'docker'">
+              <div class="column is-5">
+                <b-select v-model="block.docker_action" expanded size="is-small">
+                  <option value="restart">Restart</option>
+                  <option value="start">Start</option>
+                  <option value="stop">Stop</option>
+                </b-select>
+              </div>
+              <div class="column is-7 is-flex is-align-items-center">
+                <b-checkbox v-model="block.confirm" size="is-small">
+                  Confirm
+                </b-checkbox>
+              </div>
+            </template>
+            <template v-else-if="form.type === 'custom_api'">
+              <div class="column is-2">
+                <b-select v-model="block.action_method" expanded size="is-small">
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="DELETE">DELETE</option>
+                </b-select>
+              </div>
+              <div class="column is-5">
+                <b-input v-model="block.action_url" placeholder="https://.../action" size="is-small" />
+              </div>
+              <div class="column is-3">
+                <b-input v-model="block.action_body" placeholder="{}" size="is-small" />
+              </div>
+              <div class="column is-2 is-flex is-align-items-center">
+                <b-checkbox v-model="block.confirm" size="is-small">
+                  Confirm
+                </b-checkbox>
+              </div>
+            </template>
+          </template>
         </div>
       </div>
     </section>
@@ -300,7 +363,23 @@ export default {
       if (this.form.blocks.length >= 8)
         return
       const id = `b${Date.now().toString(36)}`
-      this.form.blocks.push({ id, type: 'stat', label: '', field: '', unit: '', span: 1 })
+      this.form.blocks.push({
+        id,
+        type: 'stat',
+        label: '',
+        field: '',
+        unit: '',
+        span: 1,
+        label_field: '',
+        value_field: '',
+        sub_field: '',
+        limit: 5,
+        action_method: 'POST',
+        action_url: '',
+        action_body: '',
+        docker_action: 'restart',
+        confirm: true,
+      })
     },
     removeBlock(idx) {
       if (this.form.blocks.length <= 1)
@@ -322,6 +401,7 @@ export default {
         blocks: this.form.blocks.map(b => ({
           ...b,
           span: Number(b.span) === 2 ? 2 : 1,
+          limit: b.limit ? Number(b.limit) : undefined,
         })),
       }
     },

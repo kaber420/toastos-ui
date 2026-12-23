@@ -67,6 +67,7 @@
 					:widget="w"
 					@delete="deleteWidget"
 					@edit="openWidgetEditor"
+					@refresh="loadWidgetData"
 				/>
 			</template>
 			<!-- <b-loading slot="footer" v-model="isLoading" :is-full-page="false"></b-loading> -->

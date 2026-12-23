@@ -96,6 +96,99 @@
             </div>
           </div>
 
+          <!-- List (compact array feed from Custom API) -->
+          <div v-else-if="block.type === 'list'" class="widget-block__list">
+            <div v-if="block.label" class="is-flex is-align-items-center is-justify-content-space-between mb-1">
+              <span class="widget-block__label one-line">{{ block.label }}</span>
+              <span class="widget-block__label">{{ (block.items || []).length }}</span>
+            </div>
+            <div v-if="block.items && block.items.length > 0" class="widget-list-scroll">
+              <div
+                v-for="(item, idx) in block.items"
+                :key="`${block.id}-i-${idx}`"
+                class="widget-list-row is-flex is-align-items-center is-justify-content-space-between"
+              >
+                <div class="widget-list-row__text">
+                  <div class="widget-list-row__label one-line">
+                    {{ item.label }}
+                  </div>
+                  <div v-if="item.sub" class="widget-list-row__sub one-line">
+                    {{ item.sub }}
+                  </div>
+                </div>
+                <span v-if="item.value" class="widget-list-row__val ml-2" :class="`sev-text--${item.severity}`">
+                  {{ item.value }}
+                </span>
+              </div>
+            </div>
+            <div v-else class="widget-block__empty">
+              —
+            </div>
+          </div>
+
+          <!-- Carousel (rotating array feed from Custom API) -->
+          <div
+            v-else-if="block.type === 'carousel'"
+            class="widget-block__carousel"
+            @mouseenter="carouselPaused = true"
+            @mouseleave="carouselPaused = false"
+          >
+            <div class="is-flex is-align-items-center is-justify-content-space-between mb-1">
+              <span class="widget-block__label one-line">{{ block.label }}</span>
+              <div v-if="block.items && block.items.length > 1" class="widget-pager is-flex is-align-items-center">
+                <button
+                  aria-label="Previous item"
+                  class="widget-pager-btn"
+                  type="button"
+                  @click="stepCarousel(block, -1)"
+                >
+                  ‹
+                </button>
+                <span class="widget-pager-count mx-1">{{ activeCarouselIdx(block) + 1 }}/{{ block.items.length }}</span>
+                <button
+                  aria-label="Next item"
+                  class="widget-pager-btn"
+                  type="button"
+                  @click="stepCarousel(block, 1)"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
+            <div v-if="activeCarouselItem(block)" class="widget-carousel-item">
+              <div class="is-flex is-align-items-center is-justify-content-space-between">
+                <span class="widget-list-row__label one-line">{{ activeCarouselItem(block).label }}</span>
+                <span
+                  v-if="activeCarouselItem(block).value"
+                  class="widget-list-row__val ml-2"
+                  :class="`sev-text--${activeCarouselItem(block).severity}`"
+                >
+                  {{ activeCarouselItem(block).value }}
+                </span>
+              </div>
+              <div v-if="activeCarouselItem(block).sub" class="widget-list-row__sub one-line mt-1">
+                {{ activeCarouselItem(block).sub }}
+              </div>
+            </div>
+            <div v-else class="widget-block__empty">
+              —
+            </div>
+          </div>
+
+          <!-- Action Button (Docker / Custom API) -->
+          <div v-else-if="block.type === 'button'" class="widget-block__button">
+            <b-button
+              expanded
+              :loading="runningBlockId === block.id"
+              rounded
+              size="is-small"
+              type="is-primary is-light"
+              @click="onActionClick(block)"
+            >
+              {{ block.label || 'Run' }}
+            </b-button>
+          </div>
+
           <!-- Stat KPI -->
           <div v-else class="widget-block__stat">
             <span class="widget-block__label one-line">{{ block.label }}</span>
@@ -128,6 +221,30 @@ export default {
       default: null,
     },
   },
+  data() {
+    return {
+      carouselIdx: {},
+      carouselPaused: false,
+      carouselTimer: null,
+      runningBlockId: '',
+    }
+  },
+  mounted() {
+    this.carouselTimer = setInterval(() => {
+      if (this.carouselPaused || document.hidden)
+        return
+      for (const b of this.displayBlocks) {
+        if (b.type === 'carousel' && b.items && b.items.length > 1)
+          this.stepCarousel(b, 1)
+      }
+    }, 5000)
+  },
+  beforeDestroy() {
+    if (this.carouselTimer) {
+      clearInterval(this.carouselTimer)
+      this.carouselTimer = null
+    }
+  },
   computed: {
     sizeClass() {
       const sz = this.widget.size || '1x1'
@@ -155,10 +272,68 @@ export default {
         numeric: 0,
         severity: 'muted',
         history: [],
+        items: [],
+        confirm: Boolean(b.confirm),
       }))
     },
   },
   methods: {
+    activeCarouselIdx(block) {
+      const len = (block.items || []).length
+      if (len === 0)
+        return 0
+      const cur = this.carouselIdx[block.id] || 0
+      return ((cur % len) + len) % len
+    },
+    activeCarouselItem(block) {
+      if (!block.items || block.items.length === 0)
+        return null
+      return block.items[this.activeCarouselIdx(block)]
+    },
+    stepCarousel(block, delta) {
+      const len = (block.items || []).length
+      if (len <= 1)
+        return
+      const next = (this.activeCarouselIdx(block) + delta + len) % len
+      this.$set(this.carouselIdx, block.id, next)
+    },
+    onActionClick(block) {
+      if (this.runningBlockId)
+        return
+      if (block.confirm) {
+        this.$buefy.dialog.confirm({
+          title: this.widget.title,
+          message: block.label || 'Run action?',
+          confirmText: this.$t('Confirm'),
+          cancelText: this.$t('Cancel'),
+          type: 'is-warning',
+          onConfirm: () => this.executeAction(block),
+        })
+      }
+      else {
+        this.executeAction(block)
+      }
+    },
+    async executeAction(block) {
+      this.runningBlockId = block.id
+      try {
+        const res = await this.$api.widgets.runAction(this.widget.id, block.id)
+        this.$buefy.toast.open({
+          message: `${block.label || 'Action'}: ${res.data?.data || 'OK'}`,
+          type: 'is-success',
+        })
+        this.$emit('refresh')
+      }
+      catch (err) {
+        this.$buefy.toast.open({
+          message: err?.response?.data?.message || 'Action failed',
+          type: 'is-danger',
+        })
+      }
+      finally {
+        this.runningBlockId = ''
+      }
+    },
     formatValue(block) {
       if (block.value === undefined || block.value === null || block.value === '')
         return '—'
@@ -381,5 +556,78 @@ export default {
 
 .sev-text--muted {
   color: rgba(255, 255, 255, 0.65);
+}
+
+.widget-list-scroll {
+  max-height: 8.5rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.widget-list-row {
+  padding: 0.25rem 0.4rem;
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.05);
+  min-width: 0;
+}
+
+.widget-list-row__text {
+  min-width: 0;
+  flex: 1;
+}
+
+.widget-list-row__label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #fff;
+}
+
+.widget-list-row__sub {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.widget-list-row__val {
+  font-size: 0.72rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.widget-carousel-item {
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.widget-pager-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  width: 1.15rem;
+  height: 1.15rem;
+  line-height: 1rem;
+  font-size: 0.85rem;
+  padding: 0;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+}
+
+.widget-pager-count {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.65);
+  user-select: none;
+}
+
+.widget-block__empty {
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 0.75rem;
+  text-align: center;
+  padding: 0.25rem 0;
 }
 </style>
