@@ -8,6 +8,7 @@ import folder from './folder.js';
 import image from './image.js';
 import port from './port.js';
 import sys from './sys.js';
+import widgets from './widgets.js';
 import storage from './storage.js';
 import samba from './samba.js';
 import security from './security.js';
@@ -35,6 +36,7 @@ export default {
 	cloud,
 	// System
 	sys,
+	widgets,
 	port,
 	security,
 	sshd,

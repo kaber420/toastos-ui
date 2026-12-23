@@ -1,10 +1,10 @@
 <template>
-	<div :style="cssVariables">
+	<div :class="{ 'is-fluid': fluid }" :style="cssVariables">
 		<div class="container">
 			<svg class="circle-container" viewBox="2 -3 28 38" xmlns="http://www.w3.org/2000/svg">
-				<linearGradient id="gradient" x1="0.17" x2="0.83" y1="0.13" y2="0.87">
-					<stop :style="{ stopColor: stop2 }" offset="0%"/>
-					<stop :style="{ stopColor: stop1 }" offset="100%"/>
+				<linearGradient :id="gradientId" x1="0.17" x2="0.83" y1="0.13" y2="0.87">
+					<stop :style="{ stopColor: stopColorEnd }" offset="0%"/>
+					<stop :style="{ stopColor: stopColorStart }" offset="100%"/>
 				</linearGradient>
 				<circle
 					class="circle-container__background"
@@ -14,7 +14,7 @@
 					shape-rendering="geometricPrecision"
 				></circle>
 				<circle
-					:style="{ 'stroke-dashoffset': inPercent }"
+					:style="{ 'stroke-dashoffset': inPercent, stroke: `url(#${gradientId})` }"
 					class="circle-container__progress"
 					cx="16"
 					cy="16"
@@ -72,12 +72,15 @@ export default {
 			type: Boolean,
 			default: false,
 		},
+		fluid: {
+			type: Boolean,
+			default: false,
+		},
 	},
 
 	data() {
 		return {
-			stop1: this.stopColorStart,
-			stop2: this.stopColorEnd,
+			gradientId: `radial-grad-${Math.random().toString(36).slice(2, 9)}`,
 		};
 	},
 	computed: {
@@ -183,9 +186,47 @@ export default {
 .circle-container__progress {
 	fill: none;
 	stroke-linecap: round;
-	stroke: url(#gradient);
 	stroke-dasharray: 75 100;
 	stroke-width: var(--circle-border-width);
 	transition: stroke-dashoffset 1s ease-in-out;
+}
+
+.is-fluid {
+	width: 100%;
+
+	.container {
+		width: 100%;
+		max-width: var(--dot-diameter);
+		height: auto;
+		aspect-ratio: 1;
+		container-type: inline-size;
+		position: relative;
+	}
+
+	.circle-container {
+		width: 100%;
+		height: 100%;
+	}
+
+	.per {
+		font-size: clamp(0.75rem, 26cqi, 1.35rem);
+		line-height: 1.2;
+
+		&::after {
+			font-size: clamp(0.55rem, 14cqi, 0.8rem);
+			bottom: 0.15em;
+		}
+	}
+
+	.label {
+		font-size: clamp(0.55rem, 14cqi, 0.78rem);
+		line-height: 1.1;
+	}
+
+	.bar-content {
+		font-size: clamp(0.65rem, 14cqi, 0.8rem);
+		line-height: 1.15;
+		margin-top: 0.15rem;
+	}
 }
 </style>

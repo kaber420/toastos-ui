@@ -25,6 +25,9 @@
 				<b-dropdown-item aria-role="menuitem" @click="showExternalLinkPanel">
 					{{ $t('Add external link/APP') }}
 				</b-dropdown-item>
+				<b-dropdown-item aria-role="menuitem" @click="openWidgetEditor(null)">
+					{{ $t('Add Widget') }}
+				</b-dropdown-item>
 			</b-dropdown>
 		</div>
 		<!-- Title Bar End -->
@@ -56,6 +59,16 @@
 				</div>
 			</template>
 			<!-- App Icon Card End -->
+			<template #footer>
+				<WidgetTile
+					v-for="w in widgets"
+					:key="w.id"
+					:data="widgetDataMap[w.id] || null"
+					:widget="w"
+					@delete="deleteWidget"
+					@edit="openWidgetEditor"
+				/>
+			</template>
 			<!-- <b-loading slot="footer" v-model="isLoading" :is-full-page="false"></b-loading> -->
 		</draggable>
 		<!-- App List End -->
@@ -98,6 +111,8 @@ import AppCardSkeleton from './AppCardSkeleton.vue'
 import AppPanel from './AppPanel.vue'
 import ExternalLinkPanel from '@/components/Apps/ExternalLinkPanel'
 import AppSectionTitleTip from './AppSectionTitleTip.vue'
+import WidgetTile from './WidgetTile.vue'
+import WidgetEditorModal from './WidgetEditorModal.vue'
 import draggable from 'vuedraggable'
 import xor from 'lodash/xor'
 import concat from 'lodash/concat'
@@ -154,11 +169,15 @@ export default {
 			retryCount: 0,
 			appListErrorMessage: '',
 			skCount: 0,
-			ListRefreshTimer: null
+			ListRefreshTimer: null,
+			widgets: [],
+			widgetDataMap: {},
+			widgetRefreshTimer: null
 		}
 	},
 	components: {
 		AppCard,
+		WidgetTile,
 		draggable,
 		AppSectionTitleTip,
 		AppCardSkeleton
@@ -186,6 +205,12 @@ export default {
 	},
 	created () {
 		this.getList()
+		this.loadWidgets()
+		this.widgetRefreshTimer = setInterval(() => {
+			if (!document.hidden && this.widgets.length > 0) {
+				this.loadWidgetData()
+			}
+		}, 15000)
 		this.draggable = this.isMobile() ? '' : '.handle'
 		this.$EventBus.$on(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING, () => {
 			this.showInstall(SYNCTHING_STORE_ID)
@@ -196,6 +221,10 @@ export default {
 		})
 	},
 	beforeDestroy () {
+		if (this.widgetRefreshTimer) {
+			clearInterval(this.widgetRefreshTimer)
+			this.widgetRefreshTimer = null
+		}
 		this.$EventBus.$off(events.OPEN_APP_STORE_AND_GOTO_SYNCTHING)
 		this.$EventBus.$off(events.RELOAD_APP_LIST)
 		window.removeEventListener('resize', this.getSkCount)
@@ -516,6 +545,70 @@ export default {
 				duration,
 				type
 			})
+		},
+
+		async loadWidgets () {
+			try {
+				const res = await this.$api.widgets.list()
+				this.widgets = res.data?.data || []
+				if (this.widgets.length > 0) {
+					await this.loadWidgetData()
+				}
+			} catch {
+				// Fail silently if widgets endpoint is unavailable.
+			}
+		},
+
+		async loadWidgetData () {
+			try {
+				const res = await this.$api.widgets.getData()
+				this.widgetDataMap = res.data?.data || {}
+			} catch {
+				// Keep last known widget data on transient errors.
+			}
+		},
+
+		openWidgetEditor (widget = null) {
+			const appSuggestions = this.appList
+				.filter(a => a && a.name && a.app_type !== 'system')
+				.map(a => a.name)
+			this.$buefy.modal.open({
+				parent: this,
+				component: WidgetEditorModal,
+				hasModalCard: true,
+				trapFocus: true,
+				canCancel: ['escape'],
+				props: {
+					widget,
+					appSuggestions
+				},
+				events: {
+					saved: () => {
+						this.loadWidgets()
+					}
+				}
+			})
+		},
+
+		deleteWidget (widget) {
+			this.$buefy.dialog.confirm({
+				title: this.$t('Delete Widget'),
+				message: widget.title,
+				confirmText: this.$t('Delete'),
+				cancelText: this.$t('Cancel'),
+				type: 'is-danger',
+				onConfirm: async () => {
+					try {
+						await this.$api.widgets.remove(widget.id)
+						this.loadWidgets()
+					} catch {
+						this.$buefy.toast.open({
+							message: 'Failed to delete widget',
+							type: 'is-danger'
+						})
+					}
+				}
+			})
 		}
 	},
 	sockets: {
@@ -587,6 +680,7 @@ export default {
 .app-list {
 	position: relative;
 	display: grid;
+	grid-auto-flow: dense;
 	gap: 1rem;
 
 	@include touch {
