@@ -51,9 +51,9 @@
             <RadialBar
               circle-border-width="4px"
               dot-diameter="5.5rem"
-              :extend-content="block.label"
+              extend-content=""
               fluid
-              :label="formatValue(block)"
+              :label="block.label"
               :percent="clampPercent(block.numeric)"
               :stop-color-end="gaugeColors(block.severity).end"
               :stop-color-start="gaugeColors(block.severity).start"
