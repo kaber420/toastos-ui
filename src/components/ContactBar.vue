@@ -7,7 +7,7 @@
 			<div class="popper  tooltip-content">
 				{{ $t('Visit our Github') }}
 			</div>
-			<a slot="reference" rel="noopener" href="https://github.com/kaber420/toastnms" target="_blank"
+			<a slot="reference" rel="noopener" href="https://github.com/kaber420/toastos" target="_blank"
 				@click="$messageBus('connect_github')">
 				<b-icon icon="github" pack="casa"></b-icon>
 			</a>
